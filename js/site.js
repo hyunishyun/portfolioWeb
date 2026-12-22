@@ -16,12 +16,50 @@ if (!reducedMotion) {
 
   const toggle = h('button', { type: 'button', onclick: () => {
     motion.paused = !motion.paused;
-    toggle.textContent = motion.paused ? 'Resume motion' : 'Pause motion';
+    label();
     if (motion.paused) clips.forEach((v) => v.pause());
     else visible.forEach(play);
-  } }, 'Pause motion');
+  } });
+  const label = () => {
+    const text = motion.paused ? 'Resume motion' : 'Pause motion';
+    toggle.title = text;
+    toggle.setAttribute('aria-label', text);
+    toggle.innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${motion.paused ? 'M3 1l10 6-10 6z' : 'M2 1h3v12H2zM9 1h3v12H9z'}"/></svg>`;
+  };
+  label();
   document.querySelector('.top nav').append(toggle);
 }
+
+// Marks where the reader is, in the header and in a devlog's list of parts, and offers a way back up.
+const places = [...document.querySelectorAll('.top a[href^="#"], .log > nav ol a')]
+  .map((link) => ({ link, target: document.getElementById(link.hash.slice(1)) }))
+  .filter((p) => p.target && p.link.hash !== '#work');
+const up = h('button', { type: 'button', className: 'totop', title: 'Back to top', 'aria-label': 'Back to top', hidden: true, onclick: () => scrollTo({ top: 0 }) });
+up.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5"/></svg>';
+document.body.append(up);
+let here = null, queued = false;
+const locate = () => {
+  queued = false;
+  up.hidden = scrollY < innerHeight;
+  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+  const y = (p) => p.target.getBoundingClientRect().top;
+  const passed = places.filter((p) => atEnd || y(p) < innerHeight * 0.4).sort((a, b) => y(a) - y(b));
+  // The last sections share one screen at the end of the page; there the one that was asked for wins.
+  const asked = atEnd && passed.find((p) => p.link.hash === location.hash && y(p) >= 0);
+  const now = (asked || passed.at(-1))?.link ?? null;
+  if (now === here) return;
+  here?.removeAttribute('aria-current');
+  now?.setAttribute('aria-current', 'location');
+  here = now;
+  // Keeps the marked name in view inside its own list, without moving the page.
+  const list = now?.closest('.strip, .log > nav');
+  if (list) list.scrollTo({ left: now.offsetLeft - list.clientWidth / 2 + now.offsetWidth / 2, top: now.offsetTop - list.clientHeight / 2 });
+};
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(locate); } }, { passive: true });
+addEventListener('resize', locate);
+addEventListener('hashchange', locate);
+locate();
+document.querySelector('.strip [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
 // Demos load one after another, so a slow or busy server is not hit by all of them at once.
 // Each fails on its own; its numbers stay readable in the caption.

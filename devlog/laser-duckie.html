@@ -16,8 +16,11 @@
 <body>
 <a class="skip" href="#part-1">Skip to part 1</a>
 <header class="top">
-  <a href="../new.html">Hyun Ha</a>
-  <nav aria-label="Main"><a href="../new.html#work">Work</a><a href="../new.html#devlogs">Devlogs</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+  <div class="row">
+    <a class="me" href="../new.html">Hyun Ha</a>
+    <nav aria-label="Main"><a href="../new.html">Home</a><a href="../new.html#work">Work</a><a href="../new.html#devlogs">Devlogs</a><a href="../new.html#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+  </div>
+  <nav class="strip" aria-label="Devlogs"><a href="asl-love.html">ASL Love</a><a href="laser-duckie.html" aria-current="page">Laser Duckie</a><a href="liftlens.html">LiftLens</a><a href="breakable.html">Breakable</a></nav>
 </header>
 <main class="log">
 <nav aria-label="Parts"><a href="../new.html#laser-duckie">Back to the project</a><ol><li><a href="#part-1"><span>1</span>Your Hands Are the Controller</a></li><li><a href="#part-2"><span>2</span>Three Games to Find One</a></li><li><a href="#part-3"><span>3</span>A Board That Floats</a></li><li><a href="#part-4"><span>4</span>Teaching With Ghost Hands</a></li><li><a href="#part-5"><span>5</span>Balancing With a Fake Player</a></li><li><a href="#part-6"><span>6</span>Choose With Your Eyes</a></li></ol></nav>
@@ -432,6 +435,7 @@ if (cause == QuackCause.None || _sinceQuack &lt; MinGap) return QuackCause.None;
 <h4>Further reading</h4>
 <ul><li>Sebastian Lague, Create a Game (the series this game ports, MIT)</li><li>Oleg Frolov, Essential Math for Spatial Computing (the model for this devlog's format)</li><li>Meta's documentation on Passthrough and Scene for Quest</li></ul>
 </section>
+<nav class="next" aria-label="Keep reading"><a href="../new.html#laser-duckie">Back to the project</a><a href="liftlens.html"><span>Next devlog</span>LiftLens</a></nav>
 </article>
 </main>
 </body>
