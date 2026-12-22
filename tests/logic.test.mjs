@@ -13,6 +13,8 @@ import { duneHeight, bikePitch, viewPitch, MAX_SLOPE } from '../js/logic/horizon
 import { contact, armour, MASS } from '../js/logic/contact.js';
 import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
+import { readFileSync } from 'node:fs';
+import { SHEETS, cellAt, duration, place, slowdown, step } from '../js/logic/sheets.js';
 
 const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
 
@@ -158,4 +160,32 @@ test('the head keeps its speed through the break, or stops first', () => {
   ok(headAt(0.9, true) > headAt(0.9, false));
   equal(spreadAt(0.04, true), 0);
   ok(spreadAt(0.1, true) > 0 && spreadAt(0.1, false) === 0);
+});
+
+test('sheets: every file exists, holds its grid and has one version in the game', () => {
+  for (const [key, sheet] of Object.entries(SHEETS)) {
+    ok(sheet.versions.length > 1, key);
+    ok(sheet.versions.filter((x) => x.now).length <= 1, key);
+    for (const x of sheet.versions) for (const file of [x.file, ...(x.white ? [`${x.file}-white`] : [])]) {
+      const b = readFileSync(new URL(`../media/breakable/sheets/${file}.webp`, import.meta.url));
+      equal(b.toString('latin1', 12, 16), 'VP8 ', file);
+      const w = b.readUInt16LE(26) & 0x3fff, height = b.readUInt16LE(28) & 0x3fff;
+      equal(w % x.cols, 0, file);
+      equal(height % x.rows, 0, file);
+      ok(Math.abs((w / x.cols) / (height / x.rows) / sheet.ratio - 1) < 0.02, `${file} ratio ${w}x${height}`);
+    }
+  }
+});
+
+test('sheets: versions share one clock, and a shorter one waits on its last cell', () => {
+  const emp = SHEETS.emp, [circle, , edge] = emp.versions;
+  equal(duration(emp), 800);
+  equal(step(emp), 50);
+  equal(cellAt(circle, 0), 0);
+  equal(cellAt(circle, 350), 7);
+  equal(cellAt(circle, 790), 7);
+  equal(cellAt(edge, 790), 15);
+  deepEqual(place(edge, 9), { col: 1, row: 1 });
+  for (let i = 0; i < 24; i++) equal(cellAt(SHEETS.kill.versions[2], i * SHEETS.kill.versions[2].ms), i);
+  equal(slowdown(SHEETS.shell), 1);
 });

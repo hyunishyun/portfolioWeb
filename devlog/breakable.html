@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Breakable devlog, Hyun Ha</title>
-<meta name="description" content="The making of Breakable, a VR combat racing game for Quest 3 by Hyun Ha, starting with its first prototype.">
+<meta name="description" content="How Breakable, a VR combat racing game for Quest 3 by Hyun Ha, is made: design, vehicles, tunnels, collisions, destruction and effects, version by version.">
 <meta name="theme-color" content="#161817">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
 <script type="module" src="../js/site.js"></script>
 </head>
 <body>
-<a class="skip" href="#part-1">Skip to part 1</a>
+<a class="skip" href="#prototype">Skip to the first part</a>
 <header class="top">
   <div class="row">
     <a class="me" href="../new.html">Hyun Ha</a>
@@ -23,15 +23,32 @@
   <nav class="strip" aria-label="Devlogs"><a href="asl-love.html">ASL Love</a><a href="laser-duckie.html">Laser Duckie</a><a href="liftlens.html">LiftLens</a><a href="breakable.html" aria-current="page">Breakable</a></nav>
 </header>
 <main class="log">
-<!-- To add an entry: copy a <section>, give it the next part number, and add a line to the list below. -->
-<nav aria-label="Parts"><a href="../new.html#breakable">Back to the project</a><ol><li><a href="#part-1"><span>1</span>It started as Desert Survivor</a></li><li><a href="#part-2"><span>2</span>A race that turned into a chase</a></li><li><a href="#part-3"><span>3</span>Designing the bike and the car</a></li><li><a href="#part-4"><span>4</span>Building the tunnels</a></li><li><a href="#part-5"><span>5</span>Making collisions solid</a></li><li><a href="#part-6"><span>6</span>Taking vehicles apart</a></li><li><a href="#part-7"><span>7</span>A burst from an anime scene</a></li><li><a href="#part-8"><span>8</span>The rider breaks too</a></li></ol></nav>
+<!-- To add a version of an effect: tools/sheet.sh packs the frames, js/logic/sheets.js lists it. -->
+<nav aria-label="Parts">
+<a href="../new.html#breakable">Back to the project</a>
+<ol>
+<li><a href="#prototype"><span>1</span>Desert Survivor</a></li>
+<li><a href="#design"><span>2</span>Game design</a></li>
+<li><a href="#vehicles"><span>3</span>Vehicles</a></li>
+<li><a href="#interface"><span>4</span>Dashboard</a></li>
+<li><a href="#level"><span>5</span>Tunnels</a></li>
+<li><a href="#camera"><span>6</span>Camera and comfort</a></li>
+<li><a href="#physics"><span>7</span>Collisions</a></li>
+<li><a href="#destruction"><span>8</span>Destruction</a></li>
+<li><a href="#vfx"><span>9</span>Visual effects</a></li>
+<li><a href="#character"><span>10</span>Rider</a></li>
+<li><a href="#performance"><span>11</span>Performance and testing</a></li>
+<li><a href="#next"><span>12</span>What comes next</a></li>
+</ol>
+</nav>
 <article>
-<h1>Breakable, from the first prototype on</h1>
-<p class="when">In progress. Started from a class project in Fall 2025</p>
-<p>Breakable is the VR combat racing game I'm building for Quest 3. I'll keep adding to this log as it grows. It begins with the game that came before it.</p>
-<p>I set the direction and choose between versions. AI agents write most of the code and build the Blender scenes with me. Pictures and videos from part 2 on come from Blender or the Unity editor, because headset tests start in January 2027.</p>
-<section id="part-1">
-<p class="meta">Part 1, Fall 2025</p>
+<h1>Making Breakable</h1>
+<p class="when">In progress since December 2026. The prototype is from Fall 2025</p>
+<p>Breakable is the VR combat racing game I'm building for Quest 3. You steer with one hand and fight with the other, and everything you hit comes apart. This log is sorted by the kind of work. Where something went through several versions, you can compare them frame by frame.</p>
+<div class="scroll"><table><tbody><tr><td>Engine</td><td>Unity 6 with URP and OpenXR</td></tr><tr><td>Headset</td><td>Quest 3, standalone</td></tr><tr><td>Play</td><td>Seated. One player against AI for now</td></tr><tr><td>My part</td><td>Direction, game design, choosing between versions, testing</td></tr><tr><td>With</td><td>AI agents, who write most of the code and build the Blender scenes with me</td></tr><tr><td>State</td><td>Playable in the Unity editor. Headset tests start in January 2027</td></tr></tbody></table></div>
+<p>Pictures and videos of Breakable come from Blender or the Unity editor.</p>
+<section id="prototype">
+<p class="meta">Prototype</p>
 <h2>It started as Desert Survivor</h2>
 <p>Desert Survivor VR was my final project for ARVR 310 at SCAD. You ride a motorcycle through a desert at dusk and shoot the skulls that chase you.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/desert/wave3.jpg" src="../media/desert/wave3.mp4" width="720" height="710" aria-label="Riding a motorcycle over dark dunes and shooting glowing green skulls"></video><figcaption>The third and last wave</figcaption></figure>
@@ -51,21 +68,29 @@
 <h3>What it didn't have</h3>
 <ul><li><strong>Vibration.</strong> My slides listed it, but the function was still empty when I handed the project in</li><li><strong>Object pooling.</strong> Every skull was created and destroyed during play</li><li><strong>Variety.</strong> One enemy, one gun, no ammo and no boss</li></ul>
 <h3>What Breakable kept</h3>
-<ul><li><strong>The ride.</strong> The same hover physics now drive both cars and bikes</li><li><strong>The steady view.</strong> The camera still ignores the tilt of the vehicle</li><li><strong>The split hands,</strong> swapped. In Breakable the left hand drives and the right hand fights</li></ul>
+<ul><li><strong>The ride.</strong> The same hover physics now drive both cars and bikes</li><li><strong>The steady view.</strong> On normal roads the camera still ignores the tilt of the vehicle. Tunnels needed something new</li><li><strong>The split hands,</strong> swapped. In Breakable the left hand drives and the right hand fights</li></ul>
 </section>
-<section id="part-2">
-<p class="meta">Part 2, December 2026</p>
+<section id="design">
+<p class="meta">Game design</p>
 <h2>A race that turned into a chase</h2>
 <p>Breakable started over in a new Unity project, with grey boxes for everything. A rainy Seoul street, a car, a bike, a gun and AI racers were enough to find out whether driving and shooting work together.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/greybox.jpg" src="../media/breakable/greybox.mp4" width="1024" height="576" aria-label="Driving a car through a grey-box city in the rain, with a pistol in the right hand"></video><figcaption>The grey-box city on December 11</figcaption></figure>
 <h3>The race got in the way</h3>
 <p>A race is about speed and position. If a rival shoots you off the road, your position stops meaning anything. Each half made the other worse.</p>
-<p>The best moment in my own tests was shooting while riding. So I kept that and dropped the finish line:</p>
-<ul><li><strong>Chase.</strong> Rivals come after you in waves</li><li><strong>Crown.</strong> Whoever holds the crown scores, and everyone else hunts them</li></ul>
+<p>The best moment in my own tests was shooting while riding. So I kept that and dropped the finish line. In Chase, rivals come after you in waves. In Crown, whoever holds the crown scores and everyone else hunts them.</p>
+<h3>One rule above the others</h3>
+<p>A hit never slows the player down or stops them. Building up speed again after every crash was the most annoying part of the early version. So a hit costs armour and position on the road, never speed.</p>
+<h3>Crown, the mode I build first</h3>
+<p>One player and four bots, all on bikes with swords. The left hand steers, and the right hand draws the sword and swings it.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Rule</th><th scope="col">Value</th></tr></thead><tbody><tr><td>To win</td><td>Hold the crown for 30 seconds in total</td></tr><tr><td>Time limit</td><td>3 minutes, then the longest time wins</td></tr><tr><td>To steal it</td><td>Cut the carrier with the sword, or touch them</td></tr><tr><td>After a steal</td><td>2 seconds of protection</td></tr><tr><td>Catching up</td><td>Hunters ride up to 6% faster than the carrier</td></tr></tbody></table></div>
+<h3>Boost boxes</h3>
+<p>Boxes on the road give speed for a moment. They work for an escape and for an attack, and there is only one of each, so taking it also takes it away from the others. The harder way pays more:</p>
+<div class="scroll"><table><thead><tr><th scope="col">How you break it</th><th scope="col">Speed</th><th scope="col">For</th><th scope="col">Cost</th></tr></thead><tbody><tr><td>Ride through it</td><td>+15%</td><td>1.2 s</td><td>Some front armour</td></tr><tr><td>Cut it with the sword</td><td>+20%</td><td>1.6 s</td><td>None</td></tr></tbody></table></div>
+<p>These numbers are a starting point. I'll tune them when I can play on the headset.</p>
 </section>
-<section id="part-3">
-<p class="meta">Part 3, December 2026</p>
-<h2>Designing the bike and the car</h2>
+<section id="vehicles">
+<p class="meta">Vehicle design</p>
+<h2>A bike that frames the road</h2>
 <p>I started with four bikes rendered in Blender: a sport bike, a delivery scooter, one with a ram on the front, and one with hubless wheels made of light.</p>
 <figure><div class="two"><img src="../media/breakable/bike-A.jpg" width="680" height="426" loading="lazy" alt="Dark sport bike with a cyan light line"><img src="../media/breakable/bike-B.jpg" width="680" height="426" loading="lazy" alt="Delivery scooter with a box on the back"><img src="../media/breakable/bike-C.jpg" width="680" height="426" loading="lazy" alt="Heavy bike with a tall ram plate on the front"><img src="../media/breakable/bike-D.jpg" width="680" height="426" loading="lazy" alt="Low bike with hubless glowing wheels"></div><figcaption>The first round: A and B, then C and D</figcaption></figure>
 <p>I picked the frame of D and asked for the ram of C, made sharper. I also kept the wet floor from these pictures. It became part of the look of the whole game.</p>
@@ -73,15 +98,26 @@
 <h3>Two blades that frame the road</h3>
 <p>I chose the fangs first, then changed my mind. The final bike has blades, but two of them. From the seat they sit on both sides of the road, like the sights of a gun.</p>
 <figure><img src="../media/breakable/bike-pov.jpg" width="680" height="426" loading="lazy" alt="View from the seat, with two bright blades framing the road ahead"><figcaption>From the seat, the blades frame the road</figcaption></figure>
+<h3>The same bike, three versions</h3>
+<figure><div class="three"><img src="../media/breakable/bike-v1.webp" width="900" height="562" loading="lazy" alt="Dark bike with twin blades and cyan light lines"><img src="../media/breakable/bike-v2.webp" width="900" height="562" loading="lazy" alt="The same bike with a pale panel on the front half"><img src="../media/breakable/bike-v3.webp" width="900" height="562" loading="lazy" alt="The same bike rebuilt with separate worn white panels"></div><figcaption>Same camera and light. Dark paint, then a first white panel, then rebuilt from parts that can come off</figcaption></figure>
 <figure><img src="../media/breakable/bike-white.jpg" width="1360" height="850" loading="lazy" alt="The final bike with worn white paint, long twin blades and glowing wheels"><figcaption>The chosen bike, in worn white paint</figcaption></figure>
 <h3>A car from the same family</h3>
 <p>The car was built next, from a reference I picked, to match the bike: a low wedge with its nose on the ground, big open rear wheels and the same light lines. I tried it dark and in worn white, and chose white.</p>
 <figure><div class="two"><img src="../media/breakable/car-dark.jpg" width="680" height="426" loading="lazy" alt="Low wedge-shaped car in dark paint"><img src="../media/breakable/car-white.jpg" width="680" height="426" loading="lazy" alt="The same car in worn white paint"></div><figcaption>Dark or worn white</figcaption></figure>
 <figure><img src="../media/breakable/car-rear.jpg" width="1360" height="850" loading="lazy" alt="The car from behind, with exposed rear wheels and an open engine bay"><figcaption>The back of the car</figcaption></figure>
-<p>These are Blender renders. The models in the game are simpler.</p>
+<p>These are Blender renders. The models in the game are simpler, at about 6,700 triangles each.</p>
 </section>
-<section id="part-4">
-<p class="meta">Part 4, December 2026</p>
+<section id="interface">
+<p class="meta">Interface</p>
+<h2>A dashboard instead of a floating menu</h2>
+<p>In VR, text that floats in front of your face gets tiring. So everything you need sits on the bike itself, where a real one has it.</p>
+<figure><div class="two"><img src="../media/breakable/dash-v1.webp" width="640" height="400" loading="lazy" alt="Small dark screen with the speed, a green health bar and small coloured bars"><img src="../media/breakable/dash-v2.webp" width="800" height="500" loading="lazy" alt="Wide screen with a row of blue lights, a large speed number between two green arcs and round dials"></div><figcaption>Left: the first screen. Right: the new one, after a photo of the lit steering wheel of a race car</figcaption></figure>
+<div class="scroll"><table><thead><tr><th scope="col">Part</th><th scope="col">What it tells you</th></tr></thead><tbody><tr><td>Row of lights</td><td>How close you are to top speed. It turns pink during a boost</td></tr><tr><td>Arcs around the number</td><td>Your health. They turn red when it is low</td></tr><tr><td>Round dials</td><td>Which abilities are ready</td></tr><tr><td>Small screen on the left</td><td>The map</td></tr></tbody></table></div>
+<figure><div class="two"><img src="../media/breakable/dash-boost.webp" width="800" height="500" loading="lazy" alt="The same screen at 151 km/h with the row of lights in pink"><img src="../media/breakable/dash-low.webp" width="800" height="500" loading="lazy" alt="The same screen with short red arcs"></div><figcaption>During a boost, and close to a wreck</figcaption></figure>
+<p>The map used to sit below the screen, where the tank hid it. The blue light on the handlebar is worked out in the paint itself, so it needs no extra light in the scene.</p>
+</section>
+<section id="level">
+<p class="meta">Level design</p>
 <h2>Building the tunnels</h2>
 <p>I wanted a road you can ride all the way around, walls and ceiling included. I collected photos of tunnels and studied how the light falls in them. Then each one became a tube in Blender.</p>
 <figure><div class="two"><img src="../media/breakable/tube-green.jpg" width="680" height="426" loading="lazy" alt="Green tube with round openings and rings of light"><img src="../media/breakable/tube-blue.jpg" width="680" height="426" loading="lazy" alt="Dark blue tube with oval pools of light"><img src="../media/breakable/tube-pink.jpg" width="680" height="426" loading="lazy" alt="Pink and violet tube with a black floor"><img src="../media/breakable/tube-ceiling.jpg" width="680" height="426" loading="lazy" alt="Riding on the ceiling of the green tube"></div><figcaption>Concept renders of the green, blue and pink tubes, and the view from the ceiling</figcaption></figure>
@@ -92,28 +128,38 @@
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/tunnel.jpg" src="../media/breakable/tunnel.mp4" width="1024" height="576" aria-label="Riding a motorcycle at night into blue, pink and green tubes, up the wall and over the ceiling"></video><figcaption>From the night expressway into the three tubes</figcaption></figure>
 <h3>A tube with no end</h3>
 <p>Next I wanted to ride forever. The new map, Orbital, is one closed tube of 2.9 km, tied in a knot with a half twist. After one lap the floor has become the ceiling.</p>
-<p>It has five zones, each from one of my tunnel photos. The dark parts stay dark and the lamps are bright, so passing lights tell you how fast you are going. Most light rings are 18 to 24 m apart, which keeps them from flickering at full speed.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Zone</th><th scope="col">What it looks like</th></tr></thead><tbody><tr><td>Green</td><td>A vault of deep panels</td></tr><tr><td>Violet</td><td>Slanted walls with hidden lamps</td></tr><tr><td>White</td><td>A dark octagon with windows to the outside</td></tr><tr><td>Red</td><td>Iron ribs</td></tr><tr><td>Blue</td><td>A smooth bowl with windows</td></tr></tbody></table></div>
+<p>Each zone comes from one of my tunnel photos. The dark parts stay dark and the lamps are bright, so passing lights tell you how fast you are going. Most light rings are 18 to 24 m apart, which keeps them from flickering at full speed.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/orbital.jpg" src="../media/breakable/orbital.mp4" width="1024" height="576" aria-label="Riding through green, violet, dark, red and blue zones of a twisting tube"></video><figcaption>The five zones of Orbital, cut from one ride</figcaption></figure>
-<h3>How much should the view roll?</h3>
-<p>The view can follow the bike around the tube, follow it partly, or stay level with the world. I recorded one lap and rendered it all three ways, at the same speed and position.</p>
-<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/roll.jpg" src="../media/breakable/roll.mp4" width="1280" height="326" aria-label="Three synchronized views of the same ride: original, partial roll and world level"></video><figcaption>A follows the bike, B softens fast rolls, C stays level with the world</figcaption></figure>
-<p>With C the dashboard turns upside down in front of you. I picked B. Its view could still drift 26° away from the bike, so the next version limits that to 12°.</p>
-<p>Numbers from the editor can't say what feels comfortable. That needs the headset.</p>
 </section>
-<section id="part-5">
-<p class="meta">Part 5, December 2026</p>
+<section id="camera">
+<p class="meta">Camera and comfort</p>
+<h2>How much should the view roll?</h2>
+<p>In a tube the bike rolls all the time, and the view has to do something about it. It can follow the bike, follow it partly, or stay level with the world. I recorded one lap and rendered it all three ways, at the same speed and position.</p>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/roll.jpg" src="../media/breakable/roll.mp4" width="1280" height="326" aria-label="Three synchronized views of the same ride: original, partial roll and world level"></video><figcaption>A follows the bike, B softens fast rolls, C stays level with the world</figcaption></figure>
+<div class="scroll"><table><thead><tr><th scope="col">One lap at about 169 km/h</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr></thead><tbody><tr><td>Fastest turn of the view</td><td>255°/s</td><td>231°/s</td><td>149°/s</td></tr><tr><td>Fastest roll of the view</td><td>206°/s</td><td>189°/s</td><td>61°/s</td></tr><tr><td>Furthest from the dashboard</td><td>0°</td><td>26°</td><td>180°</td></tr></tbody></table></div>
+<p class="cap">Turn and roll are 95th percentiles, so 95% of the lap is slower</p>
+<p>C is the calmest on paper, but the dashboard turns upside down in front of you. I picked B.</p>
+<h3>Version B2</h3>
+<p>In B the view could drift 26° away from the bike. B2 smooths every turn of the bike, not only the roll, and never lets the view get more than 12° away.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Paired test on one lap</th><th scope="col">B</th><th scope="col">B2</th></tr></thead><tbody><tr><td>Furthest from the dashboard</td><td>26°</td><td>11°</td></tr><tr><td>Hardest jolt in the white zone</td><td>6,865°/s²</td><td>2,222°/s²</td></tr><tr><td>Typical roll in the red zone</td><td>209°/s</td><td>231°/s</td></tr></tbody></table></div>
+<p>The last row got worse, because B2 follows long rolls faster. Numbers from the editor can't say which one feels better. That needs the headset.</p>
+</section>
+<section id="physics">
+<p class="meta">Combat physics</p>
 <h2>Making collisions solid</h2>
 <p>In the tube, every vehicle rides on a curved surface at 160 km/h, and hits come from any side. The first contact test was a car against a bike, on the floor and on the wall.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/contact.jpg" src="../media/breakable/contact.mp4" width="960" height="600" aria-label="A car and a bike bumping into each other inside the tube, at full and one third speed"></video><figcaption>The contact test, in real time and at one third speed</figcaption></figure>
 <p>Speed and weight decide the result. The lighter one is pushed further and loses its panel sooner.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Part of the hit</th><th scope="col">Rule</th></tr></thead><tbody><tr><td>Push</td><td>Grows with the closing speed, up to 10 m/s for the pair</td></tr><tr><td>Who moves</td><td>Split by weight. A car counts 1.5, a bike 1</td></tr><tr><td>Damage</td><td>Starts above 2 m/s of closing speed</td></tr><tr><td>A fresh panel</td><td>Breaks at 10 m/s between two bikes</td></tr><tr><td>Next damage</td><td>0.3 s later at the earliest, so leaning on someone does no extra harm</td></tr></tbody></table></div>
 <figure class="demo" data-demo="contact"><h3>Take a hit</h3><div class="stage"></div><figcaption>Pick who hits you and how fast, then press Hit. At 10 m/s between two bikes, both lose a fresh panel<small>Interactive re-creation with the rule and numbers of the game, seen from above. The shapes are simplified</small></figcaption></figure>
 <h3>The bike that went through me</h3>
 <p>Later I watched a test video and saw a rival ride straight through me. The contact only pushed the two apart. When the push was too weak, they overlapped.</p>
-<p>Now vehicles are solid. The game first applies the push, then takes away any speed that would still move one into the other. One rule stayed: a hit never slows the player down.</p>
+<p>Now vehicles are solid. The game first applies the push, then takes away any speed that would still move one into the other. The player only ever gives way to the side and keeps all forward speed.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/solid.jpg" src="../media/breakable/solid.mp4" width="960" height="1088" aria-label="Two rivals hit the player from both sides. Above they pass through, below they stop at the sides"></video><figcaption>Two rivals ram me from both sides, at one third speed. Above: before. Below: solid</figcaption></figure>
 </section>
-<section id="part-6">
-<p class="meta">Part 6, December 2026</p>
+<section id="destruction">
+<p class="meta">Destruction</p>
 <h2>Taking vehicles apart</h2>
 <p>The game is called Breakable, so the breaking has to feel good. I tested it on a plain cube first. The pieces take over the real speed and direction of the car that hits them.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/cube.jpg" src="../media/breakable/cube.mp4" width="1024" height="576" aria-label="A car drives through a white cube, which bursts into small cubes"></video><figcaption>One cube, one car, in slow motion</figcaption></figure>
@@ -123,38 +169,81 @@
 <p>Boxes flying off a detailed bike looked wrong. So the bike and the car were rebuilt as a bare skeleton with body parts on top, 16 on the bike and 19 on the car.</p>
 <figure><img src="../media/breakable/bike-parts.jpg" width="1360" height="850" loading="lazy" alt="The bike with its white body parts lifted off a dark skeleton"><figcaption>The bike and its parts</figcaption></figure>
 <figure><img src="../media/breakable/car-parts.jpg" width="1360" height="850" loading="lazy" alt="The car with bonnet, fenders and bumper lifted off its frame"><figcaption>The car and its parts</figcaption></figure>
-<div class="scroll"><table><thead><tr><th scope="col">Damage to one side</th><th scope="col">What you see</th></tr></thead><tbody><tr><td>Light</td><td>The paint cracks</td></tr><tr><td>More</td><td>Parts go dark and hang loose</td></tr><tr><td>Heavy</td><td>The first parts fly off</td></tr><tr><td>All of it</td><td>The rest goes, and the skeleton is bare</td></tr></tbody></table></div>
-<p>When all four sides are gone, the vehicle bursts and grows new armour. To leave room for four of them at once, each model was cut to about 6,700 triangles, a third of the first version.</p>
+<h3>Five stages for each side</h3>
+<figure><div class="scroll"><img src="../media/breakable/damage-stages.webp" width="1600" height="852" loading="lazy" alt="Sprite sheet: bike and car from two sides, whole, cracked, loose, open and bare"></div><figcaption>The models in the game, left to right: whole, cracked, loose, open, bare</figcaption></figure>
+<div class="scroll"><table><thead><tr><th scope="col">Damage</th><th scope="col">Stage</th><th scope="col">What you see</th></tr></thead><tbody><tr><td>0</td><td>Whole</td><td>Everything in place</td></tr><tr><td>Below 0.4</td><td>Cracked</td><td>The paint tears</td></tr><tr><td>Below 1</td><td>Loose</td><td>Parts go dark and hang out at the bottom</td></tr><tr><td>Below 2</td><td>Open</td><td>The first parts of that side fly off</td></tr><tr><td>2</td><td>Bare</td><td>The rest goes, and the skeleton shows</td></tr></tbody></table></div>
+<p>Four bare sides make the vehicle burst. New armour then grows back part by part in 0.35 s.</p>
+<figure class="demo" data-demo="sheets" data-sheet="armour"><h3>Compare the versions</h3><div class="stage"></div><figcaption>The same test each time: more damage on one side of a bike, one picture every 0.4 s<small>Rendered in Unity by the code of the game</small></figcaption></figure>
+<h3>Where the parts go</h3>
+<ul><li>They keep 85% of the speed of the vehicle, move outward and spin</li><li>They shrink away after 1.3 s</li><li>At most 12 fly at once, and the oldest goes first</li><li>A part closer than 25 cm to your eye is not drawn</li></ul>
+<p>To leave room for four vehicles breaking at once, each model was cut to about 6,700 triangles, a third of the first version. The body stays one mesh. A part is only a range of triangles in it, so 16 parts don't cost 16 extra draw calls.</p>
+<h3>A wreck</h3>
+<p>When the health is gone, the whole vehicle explodes. The first version was only yellow chips, and from a distance nobody could tell a wreck from a scratch.</p>
+<figure class="demo" data-demo="sheets" data-sheet="wreck"><h3>Compare the versions</h3><div class="stage"></div><figcaption>The first 0.8 s of a wreck<small>Rendered in Unity by the code of the game, without the vehicle</small></figcaption></figure>
 </section>
-<section id="part-7">
-<p class="meta">Part 7, December 2026</p>
-<h2>A burst from an anime scene</h2>
+<section id="vfx">
+<p class="meta">Visual effects</p>
+<h2>Every effect, version by version</h2>
+<p>On December 21 I had all the effects rebuilt. The old ones were soft dots and glowing lines, and most of them looked the same. I collected references for each effect first, then we went through them in rounds.</p>
+<h3>The rules</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Rule</th><th scope="col">Why</th></tr></thead><tbody><tr><td>Orange and yellow only mean damage</td><td>You can read a fight from the corner of your eye</td></tr><tr><td>My effects are cyan, those of rivals are red</td><td>You know who did it</td></tr><tr><td>Shapes break up at the end and never just fade</td><td>It looks like matter, not like a light being dimmed</td></tr><tr><td>Nothing on the road ahead, nothing at your face</td><td>You still have to steer</td></tr><tr><td>No textures and no prerecorded frames</td><td>Every shape is drawn by shader code, so it can follow the real speed and direction</td></tr></tbody></table></div>
+<h3>How I compare versions</h3>
+<p>A small tool plays an effect with the code of the game, alone on black, with the same camera and the same time steps. It writes the result as a sprite sheet. So two versions differ only in the effect.</p>
+<figure class="demo" data-demo="sheets" data-sheet="impact muzzle nitro emp shell decoy sword strike smoke"><h3>Pick an effect</h3><div class="stage"></div><figcaption>All versions run on one clock. Drag the slider to stop at a moment, or open the sheet and click a frame<small>Rendered in Unity by the code of the game. Fast effects are slowed down so you can see every frame</small></figcaption></figure>
+<h3>The gun kill</h3>
 <p>For the gun kill I had a clear picture in mind: a scene from an anime I like, where someone is shot and bursts into colour. I used it as the reference for this effect. The scene isn't mine, so I only show my side here.</p>
-<p>We put the game and the reference next to each other, on black and on white, at full speed and slowed down. That made the differences easy to see:</p>
-<ul><li>Each colour had to be its own liquid with its own shape, not one mixed cloud</li><li>The pink had to shoot to the upper right</li><li>The cream had to be one big sheet, not many drops</li></ul>
+<figure class="demo" data-demo="sheets" data-sheet="kill"><h3>Four versions of one second</h3><div class="stage"></div><figcaption>The first one is the general wreck explosion. The second is the first try after the scene, filmed on the street from the seat. The last two use the same camera<small>Rendered in Unity by the code of the game. The first two have a different camera</small></figcaption></figure>
+<p>We put the game and the reference next to each other, on black and on white, at full speed and slowed down. That made the differences between version 2 and the scene easy to see:</p>
+<ul><li>Each colour had to be its own liquid with its own shape, not one mixed cloud</li><li>The pink had to shoot to the upper right</li><li>The cream had to be one big sheet, not many drops</li><li>The burst had to be at full size at once, then hold still</li></ul>
+<div class="scroll"><table><thead><tr><th scope="col">Colour</th><th scope="col">Liquid</th></tr></thead><tbody><tr><td>Red</td><td>Broad flat wedges with torn ends</td></tr><tr><td>Dark red</td><td>The heart, and hard slits between the wedges</td></tr><tr><td>Pink</td><td>Lumps joined by thin necks, with an ink line</td></tr><tr><td>Brown</td><td>Threads with drops, and sheets with holes</td></tr><tr><td>Cream</td><td>One big torn sheet with folds</td></tr></tbody></table></div>
+<p>The poses change 24 times a second, like the drawings in the scene, while the game around it runs at full rate.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/gunkill.jpg" src="../media/breakable/gunkill.mp4" width="1280" height="768" aria-label="A rider is shot and bursts into red, pink and cream liquid shapes, on black and on white"></video><figcaption>The gun kill on black and on white, at a quarter of the speed</figcaption></figure>
-<p>There is no video or image sheet behind it. Every shape is drawn by shader code while the game runs.</p>
 <h3>Twelve thousand beads</h3>
-<p>I tried a second burst made of small grains, after <a href="https://zhestkov.studio/project/volumes/">Volumes by Maxim Zhestkov</a>. It draws 12,000 beads in a single draw call.</p>
+<p>I tried a second burst made of small grains, after <a href="https://zhestkov.studio/project/volumes/">Volumes by Maxim Zhestkov</a>. It draws 12,000 beads in a single draw call. Nothing is simulated: each bead works out its own position from the time since the hit.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/grains.jpg" src="../media/breakable/grains.mp4" width="1120" height="630" aria-label="A cube bursts into thousands of blue, white and red beads, on black and on white"></video><figcaption>The grain burst, at a quarter of the speed</figcaption></figure>
-<p>I liked both, so both stayed. Riders burst into liquid when they are shot, and boost boxes burst into grains.</p>
+<p>I liked both, so both stayed. Riders burst into liquid when they are shot, and boost boxes burst into beads.</p>
+<h3>The boost box</h3>
+<figure class="demo" data-demo="sheets" data-sheet="box"><h3>Compare the versions</h3><div class="stage"></div><figcaption>A box breaks at riding speed. In version 4 the beads leave faster than the bike, because at the same speed the boosted rider passed them before they could be seen<small>Rendered in Unity by the code of the game</small></figcaption></figure>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/grains-ride.jpg" src="../media/breakable/grains-ride.mp4" width="1024" height="576" aria-label="Riding through a white box in the green tube, which bursts into beads around the bike"></video><figcaption>Riding through a boost box, at one third speed</figcaption></figure>
+<h3>What it costs</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Part</th><th scope="col">Budget</th></tr></thead><tbody><tr><td>Flat shapes such as flames, rings and smoke</td><td>One shader and one draw call, up to 320 at once</td></tr><tr><td>Blocks and splinters</td><td>One more draw call</td></tr><tr><td>Beads</td><td>12,000 in one draw call</td></tr><tr><td>Textures</td><td>None</td></tr></tbody></table></div>
+<p>How much this costs on Quest is still open. The gun kill covers a lot of the view for a moment, so it's the first thing I'll measure.</p>
 </section>
-<section id="part-8">
-<p class="meta">Part 8, December 2026</p>
+<section id="character">
+<p class="meta">Character</p>
 <h2>The rider breaks too</h2>
+<p>The rider went through several rounds in Blender. The proportions of the head and the mouth took the longest to get right.</p>
+<figure><div class="three"><img src="../media/breakable/rider-v2.webp" width="480" height="708" loading="lazy" alt="Tall masked figure in a black glossy suit with white shoulders"><img src="../media/breakable/rider-v3.webp" width="480" height="708" loading="lazy" alt="The same figure with a bow tie, rings around the arms and white pleats"><img src="../media/breakable/rider-v4.webp" width="480" height="708" loading="lazy" alt="The same figure in dark violet with purple shoulders and wide moving trousers"></div><figcaption>Versions 2, 3 and 4. The last one rides in the game</figcaption></figure>
+<h3>The kill film</h3>
 <p>A crash needs its own ending. The rider is built from 90 pieces, and I first worked out the break as a short film in Blender.</p>
-<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/film.jpg" src="../media/breakable/film.mp4" width="1024" height="574" aria-label="A masked rider on a motorcycle is hit and breaks into pieces while the bike rolls on"></video><figcaption>The film I approved, version 3</figcaption></figure>
-<h3>What was wrong with version 2</h3>
-<p>The head was hit, stopped for a moment, and only then broke. It looked like two separate events. Something that is hit keeps moving, so its pieces have to keep that speed.</p>
+<figure class="demo" data-demo="sheets" data-sheet="film"><h3>Three versions of the film</h3><div class="stage"></div><figcaption>All start at the frame of the hit. In version 2 the head stops for 11 frames before it breaks<small>Rendered in Blender. One picture every 4 frames, slowed down in the film itself</small></figcaption></figure>
+<p>Version 2 looked like two separate events. Something that is hit keeps moving, so its pieces have to keep that speed.</p>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/film-compare.jpg" src="../media/breakable/film-compare.mp4" width="960" height="1084" aria-label="The same hit in two versions of the film, one above the other"></video><figcaption>At one third speed. Above: version 2 stops before it breaks. Below: version 3 breaks while moving</figcaption></figure>
 <figure class="demo" data-demo="shatter"><h3>Break it both ways</h3><div class="stage"></div><figcaption>Press Hit, then switch and press it again. Watch the speed line drop to zero in the first version<small>Interactive re-creation. The length of the stop is made up, and the break is slowed down</small></figcaption></figure>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/film.jpg" src="../media/breakable/film.mp4" width="1024" height="574" aria-label="A masked rider on a motorcycle is hit and breaks into pieces while the bike rolls on"></video><figcaption>The film I approved, version 3</figcaption></figure>
 <h3>Into the game</h3>
-<p>The film is only the target. In Unity nothing is played back: the break starts at the point that was really hit and runs through the body from there. Only the rider goes into slow motion, for about a second. Everyone else keeps racing.</p>
+<p>The film is only the target. In Unity nothing is played back: the break starts at the point that was really hit and runs through the body from there.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Time after the hit</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>0 s</td><td>The head takes the speed of the hit. The rider goes into slow motion, everyone else keeps racing</td></tr><tr><td>0.04 s</td><td>Cracks start at the piece nearest the hit and spread at 6 m/s</td></tr><tr><td>0.5 s</td><td>The rider is at 16% of normal speed</td></tr><tr><td>1.25 s</td><td>Back to normal speed. If only the armour burst, the rider grows back in 0.35 s</td></tr><tr><td>1.9 to 2.2 s</td><td>The pieces shrink away</td></tr></tbody></table></div>
+<figure class="demo" data-demo="sheets" data-sheet="break"><h3>Frame by frame</h3><div class="stage"></div><figcaption>The same break from two sides. Switch to white to see the dark pieces<small>Rendered in Unity by the code of the game, without the road</small></figcaption></figure>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/rider-side.jpg" src="../media/breakable/rider-side.mp4" width="1024" height="576" aria-label="Side view of a bike in the tube losing its parts while the rider breaks into pieces"></video><figcaption>The same break in Unity, at one third speed</figcaption></figure>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/breakable/rider-eye.jpg" src="../media/breakable/rider-eye.mp4" width="1024" height="576" aria-label="First-person view of a rival breaking apart just ahead"></video><figcaption>From the seat behind, at half speed</figcaption></figure>
-<h3>What comes next</h3>
-<p>So far all of this has only run in the editor. In January 2027 it goes onto the headset, and I'll find out what holds up at full speed and what makes me dizzy.</p>
+<p>All 90 pieces are one mesh of about 12,000 triangles, moved by the shader in one draw call. Pieces closer than 40 cm to your eye are not drawn.</p>
+</section>
+<section id="performance">
+<p class="meta">Performance and testing</p>
+<h2>Built for a headset, checked without one</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Budget</th><th scope="col">Limit</th></tr></thead><tbody><tr><td>Frame rate on Quest 3</td><td>At least 72, aiming for 90</td></tr><tr><td>Draw calls in the worst view</td><td>150, with a hard stop at 180</td></tr><tr><td>Triangles in view</td><td>300,000</td></tr><tr><td>Lights</td><td>Baked into textures, or worked out in the paint</td></tr></tbody></table></div>
+<p>The editor can only estimate these. The street was slightly over the draw call budget on December 14, at 158.</p>
+<h3>How I test without the headset</h3>
+<ul><li><strong>Rules have tests.</strong> More than 700 automated tests cover damage, the crown, boosts, contacts and effects</li><li><strong>A bot rides real laps.</strong> It plays full rounds, and the game logs every hit and steal</li><li><strong>Every change gets filmed.</strong> The same scene is recorded before and after, often at one third speed. That is how I found the bike that went through me</li></ul>
+</section>
+<section id="next">
+<p class="meta">What comes next</p>
+<h2>Questions for the headset</h2>
+<p>So far all of this has only run in the editor. In January 2027 it goes onto the headset, and these are the questions I'll take with me:</p>
+<ul><li>Does riding on the ceiling make me dizzy, and does B2 help?</li><li>Can I read the damage of a rival at full speed?</li><li>Does the frame rate hold when several vehicles break at once?</li><li>Is cutting a box worth the risk, or does everyone just ride through?</li><li>Can I steer with one hand while the other one fights?</li></ul>
+<h3>Log</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">What changed</th></tr></thead><tbody><tr><td>Dec 6</td><td>First version in Unity, with grey boxes</td></tr><tr><td>Dec 11</td><td>First long gameplay videos. The race gets in the way of the fight</td></tr><tr><td>Dec 12</td><td>New direction: chase instead of race. Bike and car chosen</td></tr><tr><td>Dec 13</td><td>Night expressway and the first rideable tube</td></tr><tr><td>Dec 14 to 15</td><td>Orbital, the endless tube with five zones</td></tr><tr><td>Dec 16</td><td>Crown mode, contact physics and camera version B2</td></tr><tr><td>Dec 17</td><td>Breakable cube, armour with damage stages</td></tr><tr><td>Dec 20</td><td>Crown with bikes, swords and boost boxes. Armour on every map</td></tr><tr><td>Dec 21</td><td>All effects rebuilt, real body parts, solid collisions, the rider breaks, new dashboard</td></tr></tbody></table></div>
 </section>
 <nav class="next" aria-label="Keep reading"><a href="../new.html#breakable">Back to the project</a><a href="asl-love.html"><span>Next devlog</span>ASL Love</a></nav>
 </article>
