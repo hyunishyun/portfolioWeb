@@ -1,877 +1,293 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hyun — XR Designer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyun Ha, XR engineer</title>
+<meta name="description" content="Hyun Ha builds XR software in Unity, Kotlin and on-device ML for headsets and smart glasses, and measures whether it works.">
+<meta property="og:title" content="Hyun Ha, XR engineer">
+<meta property="og:description" content="I build XR, then measure whether it works">
+<meta property="og:image" content="https://hyunxr.com/media/duckie/trailer.jpg">
+<meta property="og:url" content="https://hyunxr.com/">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --cream: #fcffeb;
-    --green: #0acf06;
-    --yellow: #f5d02a;
-    --black: #0a0a0a;
-    --surface: #f0f3d8;
-    --surface2: #e8eccc;
-    --surface3: #dde1c0;
-    --text: #0a0a0a;
-    --text2: #333333;
-    --text3: #666666;
-    --font-display: 'Syne', sans-serif;
-    --font-mono: 'Space Mono', monospace;
-  }
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-
-  body {
-    background: var(--cream);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.6;
-    cursor: none;
-    overflow-x: hidden;
-  }
-
-  /* CUSTOM CURSOR */
-  .cursor {
-    position: fixed;
-    width: 10px;
-    height: 10px;
-    background: var(--green);
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 9999;
-    transform: translate(-50%, -50%);
-    transition: transform 0.1s ease, background 0.2s;
-  }
-  .cursor-ring {
-    position: fixed;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--black);
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 9998;
-    transform: translate(-50%, -50%);
-    transition: transform 0.15s ease, width 0.2s, height 0.2s, opacity 0.2s;
-    opacity: 0.3;
-  }
-
-  /* NAV */
-  nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 100;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 24px 48px;
-  }
-  nav::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(252,255,235,0.95) 0%, transparent 100%);
-    z-index: -1;
-  }
-  .nav-logo {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 20px;
-    color: var(--text);
-    text-decoration: none;
-    letter-spacing: -0.02em;
-  }
-  .nav-logo span { color: var(--green); }
-  .nav-links { display: flex; gap: 40px; list-style: none; }
-  .nav-links a {
-    color: var(--text);
-    text-decoration: none;
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    opacity: 0.45;
-    transition: opacity 0.2s;
-  }
-  .nav-links a:hover { opacity: 1; }
-  .nav-cta {
-    background: var(--black) !important;
-    color: var(--cream) !important;
-    padding: 8px 20px;
-    border-radius: 100px;
-    opacity: 1 !important;
-    font-weight: 700;
-    transition: background 0.2s !important;
-  }
-  .nav-cta:hover { background: var(--green) !important; color: var(--black) !important; }
-
-  /* HERO */
-  .hero {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 0 48px 80px;
-    position: relative;
-    overflow: hidden;
-  }
-  .hero-bg-text {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(80px, 18vw, 260px);
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(10,10,10,0.07);
-    white-space: nowrap;
-    pointer-events: none;
-    letter-spacing: -0.04em;
-    user-select: none;
-  }
-  .hero-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--surface);
-    border: 1px solid rgba(10,10,10,0.12);
-    padding: 6px 14px;
-    border-radius: 100px;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    margin-bottom: 24px;
-    width: fit-content;
-  }
-  .hero-tag .dot {
-    width: 7px; height: 7px;
-    background: var(--green);
-    border-radius: 50%;
-    animation: pulse 2s infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.8); }
-  }
-  .hero-name {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(52px, 9vw, 120px);
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-    margin-bottom: 32px;
-    color: var(--text);
-  }
-  .hero-name .line2 { color: var(--green); }
-  .hero-bottom {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 40px;
-  }
-  .hero-desc {
-    max-width: 420px;
-    color: var(--text3);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  .hero-desc strong { color: var(--text); font-weight: 400; }
-  .hero-scroll {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    opacity: 0.3;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text);
-  }
-  .hero-scroll .line-v {
-    width: 1px; height: 60px;
-    background: var(--black);
-    animation: scrollLine 2s ease-in-out infinite;
-  }
-  @keyframes scrollLine {
-    0%   { transform: scaleY(0); transform-origin: top; }
-    50%  { transform: scaleY(1); transform-origin: top; }
-    51%  { transform: scaleY(1); transform-origin: bottom; }
-    100% { transform: scaleY(0); transform-origin: bottom; }
-  }
-
-  /* TICKER */
-  .ticker-wrap {
-    border-top: 1px solid rgba(10,10,10,0.12);
-    border-bottom: 1px solid rgba(10,10,10,0.12);
-    overflow: hidden;
-    padding: 18px 0;
-    background: var(--surface);
-  }
-  .ticker-track {
-    display: flex;
-    animation: ticker 22s linear infinite;
-    width: max-content;
-  }
-  .ticker-item {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 0 40px;
-    white-space: nowrap;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgba(10,10,10,0.35);
-  }
-  .ticker-item span { color: var(--green); font-size: 20px; }
-  @keyframes ticker {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
-  }
-
-  /* SECTION COMMON */
-  section { padding: 120px 48px; }
-  .section-label {
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--green);
-    margin-bottom: 48px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .section-label::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(10,10,10,0.12);
-    max-width: 80px;
-  }
-
-  /* PROJECTS */
-  .projects-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    background: rgba(10,10,10,0.1);
-  }
-  .project-card {
-    position: relative;
-    background: var(--cream);
-    overflow: hidden;
-    aspect-ratio: 4/3;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 32px;
-    cursor: none;
-    text-decoration: none;
-    color: inherit;
-  }
-  .project-card.featured {
-    grid-column: 1 / -1;
-    aspect-ratio: 16/7;
-  }
-  .project-card-img {
-    position: absolute;
-    inset: 0;
-    transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  }
-  .project-card:nth-child(1) .project-card-img { background: linear-gradient(135deg, #d4f7d4 0%, #0acf06 100%); opacity: 1; }
-  .project-card:nth-child(2) .project-card-img { background: linear-gradient(135deg, #f7f0d4 0%, #f5d02a 100%); opacity: 1; }
-  .project-card:nth-child(3) .project-card-img { background: linear-gradient(135deg, #d4e8f7 0%, #0066cc 100%); opacity: 1; }
-  .project-card:nth-child(4) .project-card-img { background: linear-gradient(135deg, #f7e8d4 0%, #ff6600 100%); opacity: 1; }
-  .project-card:nth-child(5) .project-card-img { background: linear-gradient(135deg, #ead4f7 0%, #9900ff 100%); opacity: 1; }
-  .project-card:hover .project-card-img { transform: scale(1.05); }
-  .project-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(252,255,235,0.97) 0%, rgba(252,255,235,0.2) 60%);
-  }
-  .project-card-content { position: relative; z-index: 1; }
-  .project-year {
-    font-size: 11px;
-    color: var(--green);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-  .project-title {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(18px, 2.5vw, 28px);
-    margin-bottom: 10px;
-    line-height: 1.1;
-    color: var(--text);
-  }
-  .project-tags { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tag {
-    font-size: 11px;
-    padding: 3px 10px;
-    border: 1px solid rgba(10,10,10,0.2);
-    border-radius: 100px;
-    color: var(--text3);
-    letter-spacing: 0.05em;
-  }
-  .project-arrow {
-    position: absolute;
-    top: 32px; right: 32px;
-    width: 44px; height: 44px;
-    border: 1px solid rgba(10,10,10,0.2);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    z-index: 1;
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.3s, transform 0.3s;
-    color: var(--text);
-    background: var(--cream);
-  }
-  .project-card:hover .project-arrow { opacity: 1; transform: translateY(0); }
-
-  /* ABOUT */
-  .about-inner {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 80px;
-    align-items: start;
-  }
-  .about-left h2 {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(36px, 4vw, 58px);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    margin-bottom: 32px;
-    color: var(--text);
-  }
-  .about-left h2 em { font-style: normal; color: var(--yellow); -webkit-text-stroke: 1px var(--black); }
-  .about-left p {
-    color: var(--text3);
-    line-height: 1.8;
-    margin-bottom: 16px;
-    font-size: 14px;
-  }
-  .about-left p strong { color: var(--text); font-weight: 700; }
-  .about-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    margin-top: 48px;
-    background: rgba(10,10,10,0.1);
-  }
-  .stat-box {
-    background: var(--cream);
-    padding: 28px 24px;
-  }
-  .stat-num {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 42px;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    margin-bottom: 6px;
-    color: var(--green);
-  }
-  .stat-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text3);
-  }
-  .skills-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    background: rgba(10,10,10,0.1);
-  }
-  .skill-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 24px;
-    background: var(--cream);
-    transition: background 0.2s;
-  }
-  .skill-row:hover { background: var(--surface); }
-  .skill-name {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--text);
-  }
-  .skill-bar {
-    width: 100px; height: 3px;
-    background: rgba(10,10,10,0.1);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .skill-bar-fill {
-    height: 100%;
-    background: var(--green);
-    border-radius: 2px;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  }
-  .skill-bar-fill.animate { transform: scaleX(1); }
-
-  /* SERVICES */
-  .services-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 2px;
-    background: rgba(10,10,10,0.1);
-    margin-top: 16px;
-  }
-  .service-card {
-    background: var(--cream);
-    padding: 40px 28px;
-    transition: background 0.3s;
-    position: relative;
-    overflow: hidden;
-  }
-  .service-card::before {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--green);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.3s;
-  }
-  .service-card:hover { background: var(--surface); }
-  .service-card:hover::before { transform: scaleX(1); }
-  .service-num {
-    font-size: 11px;
-    color: var(--green);
-    letter-spacing: 0.2em;
-    margin-bottom: 20px;
-    display: block;
-  }
-  .service-title {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 20px;
-    margin-bottom: 14px;
-    line-height: 1.2;
-    color: var(--text);
-  }
-  .service-desc {
-    font-size: 12px;
-    color: var(--text3);
-    line-height: 1.7;
-  }
-
-  /* CONTACT — 이 섹션만 반전 (블랙 배경) */
-  .contact-section {
-    background: var(--black);
-    color: var(--cream);
-    padding: 120px 48px;
-  }
-  .contact-inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 60px;
-  }
-  .contact-left { flex: 1; }
-  .contact-big {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: clamp(48px, 7vw, 96px);
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-    margin-bottom: 40px;
-    color: var(--cream);
-  }
-  .contact-big span { color: var(--green); }
-  .contact-email {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    color: var(--cream);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(252,255,235,0.3);
-    padding-bottom: 4px;
-    transition: color 0.2s, border-color 0.2s;
-  }
-  .contact-email:hover { color: var(--green); border-color: var(--green); }
-  .contact-right { flex-shrink: 0; }
-  .socials-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: flex-end;
-  }
-  .social-link {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 28px;
-    color: rgba(252,255,235,0.2);
-    text-decoration: none;
-    letter-spacing: -0.02em;
-    transition: color 0.2s;
-    line-height: 1.3;
-  }
-  .social-link:hover { color: var(--cream); }
-
-  /* FOOTER */
-  footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 28px 48px;
-    border-top: 1px solid rgba(10,10,10,0.12);
-    font-size: 12px;
-    color: var(--text3);
-    letter-spacing: 0.05em;
-    background: var(--cream);
-  }
-  footer a { color: inherit; text-decoration: none; transition: color 0.2s; }
-  footer a:hover { color: var(--green); }
-
-  /* FADE IN */
-  .fade-in {
-    opacity: 0;
-    transform: translateY(30px);
-    transition: opacity 0.8s ease, transform 0.8s ease;
-  }
-  .fade-in.visible { opacity: 1; transform: translateY(0); }
-
-  /* MOBILE */
-  @media (max-width: 768px) {
-    nav { padding: 20px 24px; }
-    nav ul { display: none; }
-    .hero { padding: 0 24px 60px; }
-    section { padding: 80px 24px; }
-    .projects-grid { grid-template-columns: 1fr; }
-    .project-card.featured { grid-column: 1; }
-    .about-inner { grid-template-columns: 1fr; gap: 40px; }
-    .services-grid { grid-template-columns: 1fr 1fr; }
-    .contact-inner { flex-direction: column; align-items: flex-start; }
-    .socials-list { align-items: flex-start; }
-    footer { flex-direction: column; gap: 12px; text-align: center; }
-  }
-
-  .tools-label {
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text3);
-    margin-bottom: 20px;
-  }
-  .tools-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .tool-tag {
-    font-size: 12px;
-    padding: 8px 16px;
-    border: 1px solid rgba(10,10,10,0.15);
-    border-radius: 100px;
-    color: var(--text2);
-    letter-spacing: 0.04em;
-    background: var(--surface);
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .tool-tag:hover {
-    background: var(--surface2);
-    border-color: var(--green);
-  }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<script type="module" src="js/site.js"></script>
 </head>
 <body>
+<a class="skip" href="#work">Skip to work</a>
+<header class="top">
+  <div class="row">
+    <a class="me" href="#top">Hyun Ha</a>
+    <nav aria-label="Main"><a href="#top">Home</a><a href="#work">Work</a><a href="#devlogs">Devlogs</a><a href="#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+  </div>
+  <nav class="strip" aria-label="Projects"><a href="#asl-love">ASL Love</a><a href="#laser-duckie">Laser Duckie</a><a href="#liftlens">LiftLens</a><a href="#yad">YAD</a><a href="#squeegee">Squeegee VR</a><a href="#bmw">BMW AR</a><a href="#more">Also built</a></nav>
+</header>
 
-<div class="cursor" id="cursor"></div>
-<div class="cursor-ring" id="cursorRing"></div>
-
-<!-- NAV -->
-<nav>
-  <a href="#" class="nav-logo">H<span>.</span></a>
-  <ul class="nav-links">
-    <li><a href="#projects">Work</a></li>
-    <li><a href="#about">About</a></li>
-    <li><a href="#services">Skills</a></li>
-    <li><a href="#contact" class="nav-cta">Contact</a></li>
-  </ul>
-</nav>
-
-<!-- HERO -->
+<main>
 <section class="hero">
-  <div class="hero-bg-text">XR</div>
-  <div class="hero-tag">
-    <div class="dot"></div>
-    Available for Work
+  <div>
+    <h1>I build XR, then measure whether it works</h1>
+    <p>Hyun Ha, XR engineer. Unity, Kotlin and on-device ML for headsets and smart glasses</p>
   </div>
-  <h1 class="hero-name">
-    <div>HYUN</div><br>
-    <div class="line2">XR<br>Engineer<br>Developer Designer</div>
-  </h1>
-  <div class="hero-bottom">
-    <p class="hero-desc">
-      XR & Immersive Reality at <strong>SCAD</strong>.
-      Building real-time environments, XR experiences, and VR worlds —
-      from <strong>Unreal Engine 5</strong> to <strong>Unity</strong>.
-    </p>
-    <div class="hero-scroll">
-      <div class="line-v"></div>
-      Scroll
+  <div class="hands" data-demo="hero-hand">
+    <figure class="before"><figcaption><b>6.0 fps</b>Before</figcaption></figure>
+    <figure class="after"><figcaption><b>18.6 fps</b>After</figcaption></figure>
+  </div>
+  <p class="note">Hand tracking on the phone, before and after I rebuilt the pipeline. Median on replayed clips, Galaxy S25. The hand is mine, spelling Y, E, S, replayed at both measured rates.</p>
+</section>
+
+<section class="project" id="work">
+  <div class="split" id="asl-love">
+    <div class="body">
+      <p class="name">ASL Love</p>
+      <h2>Glasses that show a non-signer a word from an ASL signer, or nothing when unsure</h2>
+      <p>A wrong caption is worse than no caption, so the app only shows a sign or a spelled letter when the model is confident enough. I trained the sign model, moved it onto the phone and tested the whole path on Ray-Ban Display glasses.</p>
+      <p class="stack">PyTorch, Kotlin, ONNX Runtime, MediaPipe, Meta Ray-Ban Display</p>
+      <p><a class="more" href="devlog/asl-love.html">Read the full devlog</a></p>
+    </div>
+    <figure>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/asl/signs.jpg" src="media/asl/signs.mp4" width="986" height="960" aria-label="Hyun signing in a mirror. The phone screen shows the word hello after the sign"></video>
+      <figcaption>Me signing to a mirror while wearing the glasses. Left, landmarks from a phone camera. Right, the glasses camera and what the wearer sees. Cut from a longer take, so the letters QM are left over from a part not shown</figcaption>
+    </figure>
+  </div>
+
+  <div class="split">
+    <div class="body">
+      <h3>What the tests said</h3>
+      <p>The first two numbers come from recorded clips of people the model had never seen. The third comes from a real conversation, and it is the one that matters.</p>
+      <p>In that session two things happened at once. The video stream fell to 6.5 fps, and a fluent signer signs about twice as fast as I do. The model got 4–5 frames per sign, against about 50 in training.</p>
+      <p>I retrained for it. The new model failed the rule I had written down beforehand, so it did not ship. Repeating the test with a fluent signer is still open.</p>
+    </div>
+    <dl class="facts">
+      <div class="key"><dt>77.3%</dt><dd>of signs right on the first guess, across 2,731 signs. 32,941 webcam videos, 11 unseen signers, offline. The published baseline is 59.5% on the same split, with different inputs and training</dd></div>
+      <div><dt>97.9%</dt><dd>of the words shown were right with a 50-word list. 1,624 clips per framing replayed on the phone, 11 unseen signers. 80% and 75% of list signs got a word</dd></div>
+      <div><dt>0 of 87</dt><dd>sign results showed a word in the first session with a fluent Deaf signer, on November 11, 2026. The app did read 39 spelled words</dd></div>
+    </dl>
+  </div>
+
+  <div class="demos">
+    <figure class="demo full" data-demo="frames">
+      <h3>Fewer frames per sign, fewer right words</h3>
+      <div class="stage"></div>
+      <figcaption>At 30 fps the right word is shown 77.6% of the time. At 6.5 fps it is 66.8%, and at 6.5 fps with signing three times as fast it is 34.2%
+        <small>Interactive re-creation. Percentages: 295 validation clips, webcam framing. The hand is my own recording, cut to 1.5 s for the demo</small></figcaption>
+    </figure>
+    <figure class="demo" data-demo="crop">
+      <h3>The model needs to see the person, not the room</h3>
+      <div class="stage"></div>
+      <figcaption>With the whole frame, a hand is found in 12–15% of frames and 5–7% of first guesses are right. Cropped to a square three shoulder widths wide, that becomes 87–89% and 68–74%
+        <small>Interactive re-creation. Validation clips with the signer small in a wide view, offline</small></figcaption>
+    </figure>
+    <figure class="demo" data-demo="vocab">
+      <h3>A longer word list makes it speak less</h3>
+      <div class="stage"></div>
+      <figcaption>To keep wrong words out, more words need a stricter threshold. 50 words answer 73 and 63 of 100 signs. 2,458 words answer 9 and 7
+        <small>Interactive re-creation. 7 held-out signers, offline. The later phone replay above used a different set of signers</small></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="project" id="laser-duckie">
+  <div class="split">
+    <div class="body">
+      <p class="name">Laser Duckie</p>
+      <h2>A seated mixed-reality shooter played with bare hands</h2>
+      <p>One fist flies a rubber duck around a small arena that floats in your room. The other hand makes a fist to aim and points a finger to fire. There are no controllers.</p>
+      <p>Entered in the Meta VR Start Developer Competition 2026.</p>
+      <p class="stack">Unity 6, C#, OpenXR, XR Hands, Quest 3</p>
+      <p><a class="more" href="devlog/laser-duckie.html">Read the full devlog</a></p>
+    </div>
+    <figure>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/duckie/trailer.jpg" src="media/duckie/trailer.mp4" width="1280" height="720" aria-label="Gameplay of a yellow duck dodging enemies above a neon city board while tracked hands steer and shoot"></video>
+      <figcaption>Gameplay with both hands tracked</figcaption>
+    </figure>
+  </div>
+
+  <div class="split">
+    <div class="body">
+      <h3>The gun that went quiet</h3>
+      <p>Until a user test in November, a pinch fired the gun. In one headset session it sometimes stopped while I was still pinching. The device log explained it: 16 of 119 pinches opened for a moment and closed again inside a 0.1 s guard. The guard dropped them, and the gun stayed silent for 0.8–6.2 s.</p>
+      <p>The guard now waits, then fires if the fingers are still closed.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>100 of 119</dt><dd>pinches fired before the fix, October 21 session on Quest 3</dd></div>
+      <div class="key"><dt>51 of 53</dt><dd>fired after it, October 22 session. No re-press was dropped. The 2 misses were the headset's own system gesture</dd></div>
+    </dl>
+  </div>
+
+  <div class="demos">
+    <figure class="demo" data-demo="pinch">
+      <h3>Hold a pinch through a tracking dip</h3>
+      <div class="stage"></div>
+      <figcaption>Hold the button for a second or two. The tracker loses your pinch for a moment. The old rule stays silent until you let go, the new one resumes after 0.1 s
+        <small>Interactive re-creation of the rule. The 60 ms dip is chosen for the demo</small></figcaption>
+    </figure>
+    <figure class="demo">
+      <h3>On a real desk</h3>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/duckie/passthrough.jpg" src="media/duckie/passthrough.mp4" width="1280" height="720" aria-label="The game board floating above an office desk next to a paper cup, with a debug readout of fire and hit rate"></video>
+      <figcaption>An earlier build in passthrough on Quest 3, with the debug readout I use to check fire and hit rate</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="project" id="liftlens">
+  <div class="split">
+    <div class="body">
+      <p class="name">LiftLens</p>
+      <h2>A workout tracker for smart glasses, designed around a display SDK that sent apps one event</h2>
+      <p>In SDK preview 0.9.0 a glasses app only learned that a button was pressed. It could not see swipes or where the cursor was. Every update redrew the screen and sent the cursor back to the first button.</p>
+      <p>So adding 20 lb with +5 lb in second place took four extra cursor moves. I put the last pressed button first. After the first press, the next one costs nothing.</p>
+      <p class="stack">Kotlin, Meta Wearables Device Access Toolkit, Ray-Ban Display</p>
+      <p><a class="more" href="devlog/liftlens.html">Read the case study</a></p>
+    </div>
+    <div class="shots tall-ok">
+      <figure>
+        <video data-auto controls muted loop playsinline preload="none" poster="media/liftlens/workout.jpg" src="media/liftlens/workout.mp4" width="720" height="960" aria-label="Bench press set counter seen through the glasses with a Next set button"></video>
+        <figcaption>LiftLens through the glasses: next set, one tap at a time</figcaption>
+      </figure>
+      <figure>
+        <video data-auto controls muted loop playsinline preload="none" poster="media/liftlens/prodhud.jpg" src="media/liftlens/prodhud.mp4" width="720" height="964" aria-label="Film set cue sheet seen through the glasses, counting down to action"></video>
+        <figcaption>Production HUD, a cue sheet for film sets on the same engine</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="split">
+    <figure class="demo" data-demo="cursor">
+      <h3>Add 20 lb and count the moves</h3>
+      <div class="stage"></div>
+      <figcaption>Press +5 lb four times in each mode. With a fixed order the cursor moves 4 times. With the last pressed button first it moves once, then not at all
+        <small>Interactive re-creation of the glasses screen</small></figcaption>
+    </figure>
+    <div class="body">
+      <h3>The limit has since moved</h3>
+      <p>Version 1.0.0 of the toolkit added more input events and a way to mark the starting button. This design is from before that.</p>
+      <h3>Android XR</h3>
+      <p>A separate LiftLens build for Android XR (Project Aura) was selected for the Android XR Developer Catalyst Program.</p>
     </div>
   </div>
 </section>
 
-<!-- TICKER -->
-<div class="ticker-wrap">
-  <div class="ticker-track">
-    <div class="ticker-item">Unreal Engine 5 <span>✦</span></div>
-    <div class="ticker-item">Unity XR <span>✦</span></div>
-    <div class="ticker-item">Immersive Reality <span>✦</span></div>
-    <div class="ticker-item">Autodesk Maya <span>✦</span></div>
-    <div class="ticker-item">Substance Painter <span>✦</span></div>
-    <div class="ticker-item">Stage Production <span>✦</span></div>
-    <div class="ticker-item">AR / VR <span>✦</span></div>
-    <div class="ticker-item">Niagara FX <span>✦</span></div>
-    <div class="ticker-item">Unreal Engine 5 <span>✦</span></div>
-    <div class="ticker-item">Unity XR <span>✦</span></div>
-    <div class="ticker-item">Immersive Reality <span>✦</span></div>
-    <div class="ticker-item">Autodesk Maya <span>✦</span></div>
-    <div class="ticker-item">Substance Painter <span>✦</span></div>
-    <div class="ticker-item">Stage Production <span>✦</span></div>
-    <div class="ticker-item">AR / VR <span>✦</span></div>
-    <div class="ticker-item">Niagara FX <span>✦</span></div>
+<section class="project" id="yad">
+  <figure class="wide bleed">
+    <img src="media/yad/city.jpg" width="1329" height="611" loading="lazy" alt="Pink haze over a skyline of simple tower blocks with small lit windows">
+  </figure>
+  <div class="split" style="margin-top:64px">
+    <div class="body">
+      <p class="name">YAD, virtual production for a music video</p>
+      <h2>718 lights became one material</h2>
+      <p>I built this city in Unreal Engine as the background for a music video shot on an XR stage. The scene had to run on the stage during the shoot, so frame rate was the most important part of the work.</p>
+      <p>With 718 rect lights it ran at about 50 fps.</p>
+      <p>I replaced the lights with one procedural emissive material, built in visual nodes. It decides per window whether it is on, how bright it is and how large.</p>
+      <p class="stack">Unreal Engine 5</p>
+    </div>
+    <figure class="demo" data-demo="lights">
+      <h3>Switch the lights for the material</h3>
+      <div class="stage"></div>
+      <figcaption>718 lights against one material with random on/off, brightness and size per window
+        <small>Interactive re-creation. One dot per light</small></figcaption>
+    </figure>
   </div>
-</div>
-
-<!-- PROJECTS -->
-<section id="projects">
-  <div class="section-label fade-in">Selected Work</div>
-  <div class="projects-grid">
-    <a class="project-card featured fade-in" href="projects/xr-stage.html">
-      <div class="project-card-img" style="background-image: url('images/xr-stage/BackinTown_Card.png'); background-size: cover; background-position: center;"></div>      <div class="project-arrow">↗</div>
-      <div class="project-card-content">
-        <div class="project-year">2026 · Featured</div>
-        <h3 class="project-title">XR Stage Production</h3>
-        <div class="project-tags">
-          <span class="tag">Unreal Engine 5</span>
-          <span class="tag">Real-time</span>
-          <span class="tag">Live Event</span>
-        </div>
-      </div>
-    </a>
-    <a class="project-card fade-in" href="projects/bmw-ar.html">
-      <div class="project-card-img" style="background-image: url('images/bmw-ar/bmw_03.jpg'); background-size: cover; background-position: center;"></div>      <div class="project-arrow">↗</div>
-      <div class="project-card-content">
-        <div class="project-year">2025</div>
-        <h3 class="project-title">BMW Finance AR Customization App</h3>
-        <div class="project-tags">
-          <span class="tag">Unity</span>
-          <span class="tag">AR Foundation</span>
-        </div>
-      </div>
-    </a>
-    <a class="project-card fade-in" href="projects/squeegee-vr.html">
-      <div class="project-card-img" style="background-image: url('images/squeegee-vr/squeegee_thumbnail.jpg'); background-size: cover; background-position: center;"></div>      <div class="project-arrow">↗</div>
-      <div class="project-card-content">
-        <div class="project-year">2025</div>
-        <h3 class="project-title">Squeegee 101 VR</h3>
-        <div class="project-tags">
-          <span class="tag">Meta Quest 3</span>
-          <span class="tag">Unity</span>
-          <span class="tag">VR</span>
-        </div>
-      </div>
-    </a>
-    <a class="project-card fade-in" href="projects/desert-vr.html">
-      <div class="project-card-img" style="background-image: url('images/desert-vr/Desert_thumb.jpg'); background-size: cover; background-position: center;"></div>      <div class="project-arrow">↗</div>
-      <div class="project-card-content">
-        <div class="project-year">2025</div>
-        <h3 class="project-title">Desert Survivor VR</h3>
-        <div class="project-tags">
-          <span class="tag">Meta Quest 3</span>
-          <span class="tag">Unity</span>
-          <span class="tag">C#</span>
-        </div>
-      </div>
-    </a>
-    <a class="project-card fade-in" href="projects/music-video-yad.html">
-      <div class="project-card-img" style="background-image: url('images/music-video-yad/Yad_01.jpg'); background-size: cover; background-position: center;"></div>      <div class="project-arrow">↗</div>
-      <div class="project-card-content">
-        <div class="project-year">2026</div>
-        <h3 class="project-title">XR Stage Production Music Video — YAD</h3>
-        <div class="project-tags">
-          <span class="tag">UE5</span>
-          <span class="tag">Cinematics</span>
-        </div>
-      </div>
-    </a>
+  <div class="shots wide" style="margin-top:64px">
+    <figure><img src="media/yad/set-1.jpg" width="1200" height="1600" loading="lazy" alt="Camera crane, a dark car and two people on set in front of the pink city"></figure>
+    <figure><img src="media/yad/set-3.jpg" width="1200" height="1600" loading="lazy" alt="Crew behind a camera and a bright film light, the pink city on the wall behind a performer"></figure>
   </div>
 </section>
 
-<!-- ABOUT -->
-<section id="about">
-  <div class="section-label fade-in">About</div>
-  <div class="about-inner">
-    <div class="about-left fade-in">
-      <h2>Crafting worlds<br>that <em>exist</em><br>beyond screens.</h2>
-      <p>I'm an XR Designer/Engineer studying BFA Immersive Reality at SCAD, graduating May 2027. My work lives at the intersection of real-time 3D, spatial computing, and live experience design.</p>
-      <p>Long-term goal: To become an XR developer specializing in immersive technologies, and eventually create large-scale live experiences that blend digital and physical worlds for concerts, events, and entertainment productions.</p>
-      <p>Also a tattoo artist under <strong>@4137_tattoo</strong>.</p>
-      <div class="about-stats">
-        <div class="stat-box">
-          <div class="stat-num">5+</div>
-          <div class="stat-label">Projects Shipped</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num">2027</div>
-          <div class="stat-label">SCAD Graduation</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num">2</div>
-          <div class="stat-label">Disciplines</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num">∞</div>
-          <div class="stat-label">Ambition</div>
-        </div>
-      </div>
+<section class="project" id="squeegee">
+  <div class="split">
+    <div class="body">
+      <p class="name">Squeegee 101 VR</p>
+      <h2>A window-cleaning trainer that knows which glass is still soapy</h2>
+      <p>You fill the bucket, soap the window and pull it dry. The shader keeps track of where the glass was soaped and where it was wiped.</p>
+      <p class="stack">Unity, Shader Graph, XR Interaction Toolkit, Quest 3</p>
     </div>
-    <div class="about-right fade-in">
-      <div class="tools-label">Tools & Technologies</div>
-      <div class="tools-grid">
-        <span class="tool-tag">Unreal Engine 5</span>
-        <span class="tool-tag">Unity</span>
-        <span class="tool-tag">AR Foundation</span>
-        <span class="tool-tag">Meta Quest SDK</span>
-        <span class="tool-tag">XR Interaction Toolkit</span>
-        <span class="tool-tag">Autodesk Maya</span>
-        <span class="tool-tag">Substance Painter</span>
-        <span class="tool-tag">Niagara VFX</span>
-        <span class="tool-tag">Blueprints</span>
-        <span class="tool-tag">HLSL / Shaders</span>
-        <span class="tool-tag">C#</span>
-        <span class="tool-tag">Gaussian Splatting</span>
-        <span class="tool-tag">Figma</span>
-        <span class="tool-tag">Adobe Creative Suite</span>
-        <span class="tool-tag">Git / GitHub</span>
-      </div>
+    <figure>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/squeegee/wipe.jpg" src="media/squeegee/wipe.mp4" width="1280" height="592" aria-label="A squeegee in VR pulling soap off a window"></video>
+      <figcaption>Captured in VR</figcaption>
+    </figure>
+  </div>
+  <div class="demos">
+    <figure class="demo" data-demo="soap">
+      <h3>Wipe the window</h3>
+      <div class="stage"></div>
+      <figcaption>Drag across the glass, or focus it and use the arrow keys
+        <small>Interactive re-creation, not the original shader</small></figcaption>
+    </figure>
+    <figure class="demo">
+      <h3>The two shaders</h3>
+      <img src="media/squeegee/graph.jpg" width="1600" height="742" loading="lazy" alt="Two Unity Shader Graph node networks side by side, labelled Shader 1 and Shader 2">
+      <figcaption>Shader Graph, from the project</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="project" id="bmw">
+  <div class="split">
+    <div class="body">
+      <p class="name">BMW AR, SCADpro with BMW Group</p>
+      <h2>Place a life-size BMW in your own space and configure it</h2>
+      <p>An Android AR app for the finance department of BMW Brazil. Customers place a full-size car wherever they want it, then change the colors and options.</p>
+      <p>The app also shows which parts and services the insurance covers. It helped the department sell more insurance.</p>
+      <p>My role: XR developer and UI designer.</p>
+      <p class="stack">Unity, C#, AR Foundation</p>
+    </div>
+    <figure>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/bmw/configure.jpg" src="media/bmw/configure.mp4" width="1280" height="592" aria-label="A BMW on a street in AR changing from white to green, pink and black through a paint menu"></video>
+      <figcaption>Paint and interior menus, recorded on a street</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="project" id="more">
+  <h2>Also built</h2>
+  <div class="small">
+    <div id="breakable">
+      <video data-auto controls muted loop playsinline preload="none" poster="media/desert/ride.jpg" src="media/desert/ride.mp4" width="720" height="714" aria-label="Riding a motorcycle over dark dunes and shooting floating skulls"></video>
+      <h3>Desert Survivor VR</h3>
+      <p>A Quest wave shooter in Unity. One hand rides the motorcycle, the other shoots. The camera ignores the tilt of the bike, so the horizon stays still on the dunes.</p>
+      <p>It grew into Breakable, the VR combat racing game I'm building now. <a href="devlog/breakable.html">Follow the Breakable devlog</a></p>
+    </div>
+    <div>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/town/stage.jpg" src="media/town/stage.mp4" width="960" height="500" aria-label="A performer in a red mask in front of an LED wall with moving rings"></video>
+      <h3>Back in Town</h3>
+      <p>A personal virtual production video, filmed on an XR stage with Unreal Engine 5</p>
     </div>
   </div>
 </section>
 
-<!-- SERVICES -->
-<section id="services">
-  <div class="section-label fade-in">What I Do</div>
-  <div class="services-grid">
-    <div class="service-card fade-in">
-      <span class="service-num">01</span>
-      <h3 class="service-title">XR Environment Design</h3>
-      <p class="service-desc">Real-time 3D environments for AR, VR, and mixed reality using Unreal Engine 5 and Unity.</p>
+<section class="end" id="devlogs">
+  <div class="split">
+    <div class="body">
+      <h2>Devlogs</h2>
+      <p>The full write-ups, with the parts that failed. The figures in them are working demos.</p>
     </div>
-    <div class="service-card fade-in">
-      <span class="service-num">02</span>
-      <h3 class="service-title">Live Stage Production</h3>
-      <p class="service-desc">XR visuals and immersive environments designed for concerts, events, and large-scale productions.</p>
-    </div>
-    <div class="service-card fade-in">
-      <span class="service-num">03</span>
-      <h3 class="service-title">3D / Shader Art</h3>
-      <p class="service-desc">Procedural materials, Niagara VFX, and visual shader development for cinematic real-time renders.</p>
-    </div>
-    <div class="service-card fade-in">
-      <span class="service-num">04</span>
-      <h3 class="service-title">Tattoo Design</h3>
-      <p class="service-desc">Custom tattoo artwork under @4137_tattoo. Bridging digital design sensibility with analog craft.</p>
-    </div>
+    <ul class="links">
+      <li><a href="devlog/asl-love.html">ASL Love <span>10 sections</span></a></li>
+      <li><a href="devlog/laser-duckie.html">Laser Duckie <span>13 sections</span></a></li>
+      <li><a href="devlog/breakable.html">Breakable <span>In progress</span></a></li>
+      <li><a href="devlog/liftlens.html">LiftLens <span>Case study</span></a></li>
+    </ul>
   </div>
 </section>
 
-<!-- CONTACT -->
-<section id="contact" class="contact-section">
-  <div class="contact-inner">
-    <div class="contact-left fade-in">
-      <h2 class="contact-big">Let's<br>build<br><span>something.</span></h2>
-      <a href="mailto:jameha20@student.scad.edu" class="contact-email">jameha20@student.scad.edu ↗</a>
+<section class="end" id="about">
+  <div class="split">
+    <div class="body">
+      <h2>About</h2>
+      <p>I'm Hyun Ha. I study Immersive Reality at SCAD (BFA) and graduate in May 2027. I speak English and Korean.</p>
+      <p>An AI coding agent (Claude) writes most of the code under my direction. I design, test on the device and decide from the logs.</p>
     </div>
-    <div class="contact-right fade-in">
-      <div class="socials-list">
-        <a href="https://www.instagram.com/4137_tattoo" target="_blank" class="social-link">Instagram</a>
-        <a href="https://www.linkedin.com/in/hyun-ha-3b8619235" target="_blank" class="social-link">LinkedIn</a>
-        <a href="https://github.com/hyunishyun" target="_blank" class="social-link">GitHub</a>
-      </div>
-    </div>
+    <ul class="links">
+      <li><a href="mailto:jameha20@student.scad.edu">Email <span>jameha20@student.scad.edu</span></a></li>
+      <li><a href="https://www.linkedin.com/in/hyun-ha-3b8619235">LinkedIn <span>hyun-ha</span></a></li>
+      <li><a href="https://github.com/hyunishyun">GitHub <span>hyunishyun</span></a></li>
+    </ul>
   </div>
 </section>
-
-<!-- FOOTER -->
-<footer>
-  <span>© 2026 Hyun. All rights reserved.</span>
-  <a href="#">Back to top ↑</a>
-</footer>
-
-<script>
-  const cursor = document.getElementById('cursor');
-  const ring = document.getElementById('cursorRing');
-  let mx = 0, my = 0, rx = 0, ry = 0;
-  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-  function animateCursor() {
-    cursor.style.left = mx + 'px';
-    cursor.style.top = my + 'px';
-    rx += (mx - rx) * 0.12;
-    ry += (my - ry) * 0.12;
-    ring.style.left = rx + 'px';
-    ring.style.top = ry + 'px';
-    requestAnimationFrame(animateCursor);
-  }
-  animateCursor();
-  document.querySelectorAll('a, button').forEach(el => {
-    el.addEventListener('mouseenter', () => {
-      cursor.style.transform = 'translate(-50%, -50%) scale(2.5)';
-      cursor.style.background = '#f5d02a';
-      ring.style.opacity = '0';
-    });
-    el.addEventListener('mouseleave', () => {
-      cursor.style.transform = 'translate(-50%, -50%) scale(1)';
-      cursor.style.background = '#0acf06';
-      ring.style.opacity = '0.3';
-    });
-  });
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach((entry, i) => {
-      if (entry.isIntersecting) {
-        setTimeout(() => {
-          entry.target.classList.add('visible');
-          entry.target.querySelectorAll('.skill-bar-fill').forEach(bar => {
-            bar.style.width = (parseFloat(bar.dataset.width) * 100) + '%';
-            bar.classList.add('animate');
-          });
-        }, i * 80);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1 });
-  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-
-  const bgText = document.querySelector('.hero-bg-text');
-  window.addEventListener('scroll', () => {
-    if (bgText) bgText.style.transform = `translate(-50%, calc(-50% + ${window.scrollY * 0.3}px))`;
-  });
-</script>
+</main>
 </body>
 </html>
