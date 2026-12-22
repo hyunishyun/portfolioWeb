@@ -1,5 +1,6 @@
-// Every visual of Breakable that has versions, as sprite sheets in media/breakable/sheets.
-// To add a version: pack its frames with tools/sheet.sh, then add a line here. 'now' marks the one in the game.
+// Every recording that is compared side by side in a devlog, as sprite sheets in media/<dir>/sheets.
+// 'dir' is the project folder. Without it the sheet belongs to Breakable.
+// To add a version: pack its frames with tools/sheet.sh, then add a line here. 'now' marks the one in use.
 // cols x rows cells of 'ms' milliseconds each. 'white' says there is a second sheet, FILE-white.webp.
 const v = (file, name, cols, rows, ms, note, extra = {}) => ({ file, name, cols, rows, ms, note, ...extra });
 const now = { now: true };
@@ -76,7 +77,31 @@ export const SHEETS = {
     v('break-side', 'From the side', 6, 4, 800 / 9, 'The bike loses its parts, then the rider breaks from the head down', { white: true }),
     v('break-front', 'From the front', 6, 4, 800 / 9, 'The pieces spread to both sides and keep moving with the bike', { white: true }),
   ] },
+  hands: { dir: 'duckie', title: 'The three gestures', ratio: 400 / 190, across: 3, versions: [
+    v('hand-fly', 'Fly', 6, 6, 120, 'Left hand. Close the fist and the duck follows it'),
+    v('hand-aim', 'Aim', 6, 6, 120, 'Right hand. A fist drags the yellow cursor'),
+    v('hand-shoot', 'Fire', 6, 6, 120, 'Right hand. Point the index finger out of the fist, like a finger gun'),
+  ] },
+  fire: { dir: 'duckie', title: 'Fire', ratio: 336 / 230, versions: [
+    v('fire-v1', 'Pinch', 6, 6, 120, 'Three fingers grip to aim, then thumb and index pinch'),
+    v('fire-v2', 'Finger gun', 6, 6, 120, 'A fist aims, and the index finger fires', now),
+  ] },
+  menu: { dir: 'duckie', title: 'Menu', ratio: 336 / 230, versions: [
+    v('menu-v1', 'Floating dot', 6, 6, 120, 'Grip with three fingers and drag a dot onto the button'),
+    v('menu-v2', 'Ray', 6, 6, 120, 'Point a ray and pinch, as in the other Quest menus', now),
+  ] },
+  lesson: { dir: 'duckie', title: 'Tutorial', ratio: 336 / 230, versions: [
+    v('lesson-v1', 'One word', 6, 6, 120, 'A ghost hand and one word for each step'),
+    v('lesson-v2', 'A sentence', 6, 6, 120, 'The ghost hand has a sentence under it that names the hand to use', now),
+  ] },
+  reader: { dir: 'asl', title: 'Reader', ratio: 3 / 4, versions: [
+    v('reader-v1', 'My own hand', 6, 4, 500 / 3, 'Quest. A practice letter in magenta beside my tracked hand'),
+    v('reader-v2', 'The partner', 6, 4, 925 / 3, 'Quest. Its camera reads the person in front, here me in a mirror spelling Y, E, S'),
+    v('reader-v3', 'The glasses', 6, 4, 500 / 3, 'Ray-Ban Display. The phone reads the glasses camera and shows the word hello'),
+  ] },
 };
+
+export const path = (sheet, file) => `media/${sheet.dir ?? 'breakable'}/sheets/${file}.webp`;
 
 export const cells = (version) => version.cols * version.rows;
 export const duration = (sheet) => Math.max(...sheet.versions.map((x) => cells(x) * x.ms));

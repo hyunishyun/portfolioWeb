@@ -14,7 +14,7 @@ import { contact, armour, MASS } from '../js/logic/contact.js';
 import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
 import { readFileSync } from 'node:fs';
-import { SHEETS, cellAt, duration, place, slowdown, step } from '../js/logic/sheets.js';
+import { SHEETS, cellAt, duration, path, place, slowdown, step } from '../js/logic/sheets.js';
 
 const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
 
@@ -167,7 +167,7 @@ test('sheets: every file exists, holds its grid and has one version in the game'
     ok(sheet.versions.length > 1, key);
     ok(sheet.versions.filter((x) => x.now).length <= 1, key);
     for (const x of sheet.versions) for (const file of [x.file, ...(x.white ? [`${x.file}-white`] : [])]) {
-      const b = readFileSync(new URL(`../media/breakable/sheets/${file}.webp`, import.meta.url));
+      const b = readFileSync(new URL(`../${path(sheet, file)}`, import.meta.url));
       equal(b.toString('latin1', 12, 16), 'VP8 ', file);
       const w = b.readUInt16LE(26) & 0x3fff, height = b.readUInt16LE(28) & 0x3fff;
       equal(w % x.cols, 0, file);
@@ -188,4 +188,9 @@ test('sheets: versions share one clock, and a shorter one waits on its last cell
   deepEqual(place(edge, 9), { col: 1, row: 1 });
   for (let i = 0; i < 24; i++) equal(cellAt(SHEETS.kill.versions[2], i * SHEETS.kill.versions[2].ms), i);
   equal(slowdown(SHEETS.shell), 1);
+});
+test('sheets: each project keeps its sheets in its own folder', () => {
+  equal(path(SHEETS.kill, 'kill-v1'), 'media/breakable/sheets/kill-v1.webp');
+  equal(path(SHEETS.menu, 'menu-v1'), 'media/duckie/sheets/menu-v1.webp');
+  equal(path(SHEETS.reader, 'reader-v1'), 'media/asl/sheets/reader-v1.webp');
 });

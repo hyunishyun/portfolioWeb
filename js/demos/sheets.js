@@ -1,7 +1,7 @@
-import { SHEETS, cellAt, cells, duration, place, slowdown, step } from '../logic/sheets.js';
+import { SHEETS, cellAt, cells, duration, path, place, slowdown, step } from '../logic/sheets.js';
 import { choice, h, motion, reducedMotion, whileVisible } from './ui.js';
 
-const url = (file) => new URL(`../../media/breakable/sheets/${file}.webp`, import.meta.url).href;
+const url = (sheet, file) => new URL(`../../${path(sheet, file)}`, import.meta.url).href;
 
 // The versions of one effect side by side on one clock, and the sheet they are cut from.
 // data-sheet names one effect of js/logic/sheets.js, or several with spaces between them.
@@ -41,8 +41,8 @@ export function mount(stage) {
   function paint() {
     ground.textContent = white ? 'On black' : 'On white';
     if (!loaded) return;
-    for (const { x, view } of shown) view.style.backgroundImage = `url("${url(file(x))}")`;
-    strip.src = url(file(open));
+    for (const { x, view } of shown) view.style.backgroundImage = `url("${url(sheet, file(x))}")`;
+    strip.src = url(sheet, file(open));
   }
 
   function unfold(x) {

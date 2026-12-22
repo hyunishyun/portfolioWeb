@@ -14,7 +14,7 @@
 <script type="module" src="../js/site.js"></script>
 </head>
 <body>
-<a class="skip" href="#part-1">Skip to part 1</a>
+<a class="skip" href="#problem">Skip to the first part</a>
 <header class="top">
   <div class="row">
     <a class="me" href="../new.html">Hyun Ha</a>
@@ -23,27 +23,29 @@
   <nav class="strip" aria-label="Devlogs"><a href="asl-love.html">ASL Love</a><a href="laser-duckie.html">Laser Duckie</a><a href="liftlens.html" aria-current="page">LiftLens</a><a href="breakable.html">Breakable</a></nav>
 </header>
 <main class="log">
-<nav aria-label="Parts"><a href="../new.html#liftlens">Back to the project</a><ol><li><a href="#part-1"><span>1</span>The bug that wasn't a bug</a></li><li><a href="#part-2"><span>2</span>So I read the binary</a></li><li><a href="#part-3"><span>3</span>Three design rules</a></li><li><a href="#part-4"><span>4</span>The phone owns the truth</a></li><li><a href="#part-5"><span>5</span>How I built it</a></li></ol></nav>
+<nav aria-label="Parts"><a href="../new.html#liftlens">Back to the project</a><ol><li><a href="#problem"><span>1</span>Problem</a></li><li><a href="#sdk"><span>2</span>Platform</a></li><li><a href="#interface"><span>3</span>Interface</a></li><li><a href="#architecture"><span>4</span>Architecture</a></li><li><a href="#process"><span>5</span>Process</a></li><li><a href="#log"><span>6</span>Log</a></li></ol></nav>
 <article>
 <h1>My glasses redraw the whole screen. Every click.</h1>
 <p class="when">Written 2026</p>
-<p>What four days building a workout HUD taught me about designing for a display with exactly one event. LiftLens Mini is a hands-free set, rep and rest tracker for Meta Ray-Ban Display.</p><section id="part-1">
-<p class="meta">Part 1</p>
+<p>What four days building a workout HUD taught me about designing for a display with exactly one event. LiftLens Mini is a hands-free set, rep and rest tracker for Meta Ray-Ban Display.</p>
+<div class="scroll"><table><tbody><tr><td>Device</td><td>Meta Ray-Ban Display, with an Android phone</td></tr><tr><td>SDK</td><td>Meta Wearables Device Access Toolkit 0.9.0, a preview</td></tr><tr><td>Built with</td><td>Kotlin and Jetpack Compose</td></tr><tr><td>Activities</td><td>LiftLens for workouts, Production HUD for film sets</td></tr><tr><td>My part</td><td>Direction, decisions and testing on the glasses</td></tr><tr><td>With</td><td>Claude, as a pair programmer</td></tr></tbody></table></div>
+<section id="problem">
+<p class="meta">Problem</p>
 <h2>The bug that wasn't a bug</h2>
 <p>I pressed +5 lb. The cursor jumped back to −5.</p>
 <p>Raising the bar 20 lb took <strong>four cursor moves</strong>. Every <code>sendContent</code> replaces the whole screen, and the glasses treat it as a new one: cursor back on the first button.</p>
 <figure class="demo" data-demo="cursor"><h3>Raise the bar 20 lb</h3><div class="stage"></div><figcaption>Change the button order and try again. With a fixed order the cursor goes back to −5 lb after every press. With the last pressed button first, it is already on +5 lb<small>Interactive re-creation. The two buttons stand in for a swipe and a press on the glasses</small></figcaption></figure>
 </section>
-<section id="part-2">
-<p class="meta">Part 2</p>
+<section id="sdk">
+<p class="meta">Platform</p>
 <h2>So I read the binary</h2>
 <p>The SDK is a preview. The docs didn't say what apps can see. We pulled the display module out of the built APK and listed what it actually exposes.</p>
 <dl class="facts"><div><dt>7</dt><dd>views to draw with</dd></div><div><dt>1</dt><dd>event an app receives</dd></div></dl>
 <p>The views are <code>flexBox</code>, <code>text</code>, <code>button</code>, <code>buttonGroup</code>, <code>icon</code>, <code>image</code> and <code>video</code>. The event is <code>onClick</code>. This was Meta Wearables DAT 0.9.0.</p>
 <p>No focus control. No scroll. No gestures. <strong>Every rule after this comes from that one fact.</strong></p>
 </section>
-<section id="part-3">
-<p class="meta">Part 3</p>
+<section id="interface">
+<p class="meta">Interface</p>
 <h2>Three design rules</h2>
 <h3>Rule 1: The next action is always the first button</h3>
 <p>If the cursor always lands on the first button, put the thing you do next there.</p>
@@ -55,21 +57,35 @@
 <p>The rest stopwatch redraws every second, so the cursor resets every second. <strong>A second button could never be reached.</strong></p>
 <figure class="demo" data-demo="tick"><h3>Try to start the next set</h3><div class="stage"></div><figcaption>With two buttons, swipe to Start set and press it before the next second redraws the screen. With one button there is nothing to reach for. A mouse is faster than swiping on the glasses, so here you can sometimes get there<small>Interactive re-creation. The clock redraws once a second, like the rest screen</small></figcaption></figure>
 <p>I turned down a slower 5-second refresh. The rest-goal controls moved to their own screen that doesn't tick. Also: max 3 buttons per row, 2 rows.</p>
+<h3>The rules on every screen</h3>
+<p>Setup happens on the phone. The glasses only get what you need during a set.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Glasses screen</th><th scope="col">First button</th><th scope="col">Why</th></tr></thead><tbody><tr><td>Workout</td><td>Log set</td><td>It is what you do after every set</td></tr><tr><td>Reps and weight</td><td>The direction you pressed last</td><td>Repeated presses need no cursor move</td></tr><tr><td>Rest</td><td>Start set, and nothing else</td><td>The clock redraws every second</td></tr><tr><td>History</td><td>Older or newer, whichever you pressed last</td><td>Paging back needs no cursor move</td></tr><tr><td>End workout</td><td>Cancel</td><td>Ending is rare and should be hard to do by accident</td></tr></tbody></table></div>
+<h3>How the workout screen changed</h3>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/liftlens/workout.jpg" src="../media/liftlens/workout.mp4" width="720" height="960" style="max-width:420px" aria-label="Bench press set counter seen through the glasses with a Next set button"></video><figcaption>The first version, with Next set and Reset</figcaption></figure>
+<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">Buttons on the glasses</th><th scope="col">What I learned</th></tr></thead><tbody><tr><td>Sep 20</td><td>Next set, Reset</td><td>Both devices can drive the same counter</td></tr><tr><td>Sep 21</td><td>−5 lb, +5 lb, Next set, Exercise</td><td>The cursor jumps back after every press</td></tr><tr><td>Sep 23</td><td>Log set, Reps, Weight, Exercise, Rest, History</td><td>Weight and reps need their own screens. A normal set is one press</td></tr><tr><td>Sep 24</td><td>Start workout first, then the same screen</td><td>Nothing is recorded outside a workout</td></tr></tbody></table></div>
 </section>
-<section id="part-4">
-<p class="meta">Part 4</p>
+<section id="architecture">
+<p class="meta">Architecture</p>
 <h2>The phone owns the truth</h2>
 <p>The glasses are a mirror.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Layer</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Phone screens</td><td>Show values, send taps back. Follow whichever activity is active</td></tr><tr><td>Glasses renderer</td><td>Draws every glasses screen and knows which one is showing, so a phone edit redraws the right one</td></tr><tr><td>Context Engine</td><td>Rules, state and timers for both activities. Knows nothing about phones or glasses</td></tr><tr><td>History file</td><td>Backed up before every format change. Never overwrites a file it couldn't read</td></tr></tbody></table></div><p class="cap">Actions go down, state comes back up, and one snapshot goes to the file</p>
 <p>A workout tracker and a film-set HUD share one engine. Built on Meta's sample, with zero new dependencies, in Kotlin and Jetpack Compose.</p>
+<h3>Why the first press counts once</h3>
+<p>Logging a set starts the rest timer in the same step. A second quick press finds the app resting and does nothing, so one set gives one record. A set and the status of its workout are also saved together, never in two writes.</p>
 </section>
-<section id="part-5">
-<p class="meta">Part 5</p>
+<section id="process">
+<p class="meta">Process</p>
 <h2>How I built it</h2>
 <p>Pair-programming with Claude, run like a code review.</p>
 <ol><li><strong>Claude:</strong> reads the current code and git log</li><li><strong>Claude:</strong> writes the plan, in Korean. Open decisions are listed separately, each with a recommendation</li><li><strong>Me:</strong> approve, reject, or redirect</li><li><strong>Claude:</strong> implements and verifies off-device, with the exact Kotlin compiler and 84 simulated state cases</li><li><strong>Me:</strong> build and test on the real glasses</li><li><strong>Me:</strong> commit</li></ol>
 <p><strong>The habit that mattered most:</strong> never guess what the device can do. Check the binary, then design for it.</p>
 <dl class="facts"><div><dt>4</dt><dd>working days</dd></div><div><dt>27</dt><dd>git commits</dd></div><div><dt>2</dt><dd>activities, one engine</dd></div><div><dt>0</dt><dd>new dependencies</dd></div></dl>
+</section>
+<section id="log">
+<p class="meta">Log</p>
+<h2>Four working days</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">What changed</th></tr></thead><tbody><tr><td>Sep 20</td><td>Set counter on the phone and the glasses, built on the sample app from Meta</td></tr><tr><td>Sep 21</td><td>Exercises, weight, rest timer. The cursor problem and the first two rules</td></tr><tr><td>Sep 22</td><td>A second activity, Production HUD, on a shared engine</td></tr><tr><td>Sep 23</td><td>Cues for a film crew. Logged sets and a history that survives a restart</td></tr><tr><td>Sep 24</td><td>Workout sessions and programs</td></tr></tbody></table></div>
+<p>Still open: the rest timer does not survive a restart of the app, and each workout has no summary screen yet.</p>
 </section>
 <nav class="next" aria-label="Keep reading"><a href="../new.html#liftlens">Back to the project</a><a href="breakable.html"><span>Next devlog</span>Breakable</a></nav>
 </article>

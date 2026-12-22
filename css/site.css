@@ -122,7 +122,7 @@ figcaption, .cap { margin-top: 12px; font-size: 14px; line-height: 1.5; color: v
 /* versions of an effect, cut from sprite sheets */
 .versions { display: grid; grid-template-columns: repeat(var(--across, 3), minmax(0, 1fr)); gap: 24px 8px; }
 .versions .cell { background: #000 no-repeat; }
-.versions .now .cell { box-shadow: 0 2px 0 var(--accent); }
+.versions .now .cell, .versions .now img { box-shadow: 0 2px 0 var(--accent); }
 .log .versions h4 { font-size: 16px; margin-top: 12px; }
 .versions b { display: block; font-weight: 400; font-size: 14px; color: var(--accent); }
 .log .versions p { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 4px; padding-right: 8px; }
