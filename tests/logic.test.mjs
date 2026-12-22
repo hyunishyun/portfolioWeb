@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import { deepEqual, equal, ok } from 'node:assert/strict';
+import { FRAMES, CROP, VOCAB, HERO_FPS, BOT } from '../js/logic/data.js';
+import { simulatePinch } from '../js/logic/pinch.js';
+import { single, hysteresis, switches } from '../js/logic/gates.js';
+import { moveTarget, stepSpring } from '../js/logic/clutch.js';
+import { numberMean, vectorMean } from '../js/logic/angles.js';
+import { newPad, movesTo, press } from '../js/logic/cursor.js';
+import { hudPixel } from '../js/logic/hud.js';
+import { stepFocus, timeScale } from '../js/logic/focus.js';
+import { makeLights } from '../js/logic/lights.js';
+import { makePane, wipe, cleaned } from '../js/logic/soap.js';
+
+const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
+
+test('measured values match the devlogs', () => {
+  deepEqual(FRAMES.map((f) => f.shown), [77.6, 77.3, 66.8, 48.1, 34.2]);
+  deepEqual(CROP.off.hands, [12, 15]);
+  deepEqual(CROP.on.hands, [87, 89]);
+  deepEqual(CROP.off.sign, [5, 7]);
+  deepEqual(CROP.on.sign, [68, 74]);
+  deepEqual(VOCAB.map((v) => [v.words, v.tau, ...v.coverage]), [
+    [50, 0.6, 73, 63], [250, 0.89, 49, 38], [500, 0.93, 40, 31], [2458, 0.98, 9, 7]]);
+  deepEqual(HERO_FPS, { before: 5.97, after: 18.55 });
+  deepEqual(BOT, { before: 3.9, after: 9.5, device: [10.2, 11.1], enemies: [4, 7.5] });
+});
+
+const dip = [{ t: 0, closed: true }, { t: 1, closed: false }, { t: 1.06, closed: true }, { t: 3, closed: false }];
+test('old guard drops a re-close and stays silent until release', () => {
+  deepEqual(simulatePinch(dip, 4, false), [{ start: 0, end: 1 }]);
+});
+test('new guard waits, then fires if still closed', () => {
+  deepEqual(simulatePinch(dip, 4, true), [{ start: 0, end: 1 }, { start: 1.1, end: 3 }]);
+});
+test('a re-close released before the guard ends never fires', () => {
+  const e = [...dip.slice(0, 3), { t: 1.08, closed: false }];
+  deepEqual(simulatePinch(e, 4, true), [{ start: 0, end: 1 }]);
+});
+test('a re-close after the guard fires in both versions', () => {
+  const e = [{ t: 0, closed: true }, { t: 1, closed: false }, { t: 1.2, closed: true }];
+  for (const fixed of [false, true]) deepEqual(simulatePinch(e, 2, fixed), [{ start: 0, end: 1 }, { start: 1.2, end: 2 }]);
+});
+test('a hold still inside the guard at the end has not fired yet', () => {
+  deepEqual(simulatePinch(dip.slice(0, 3), 1.08, true), [{ start: 0, end: 1 }]);
+});
+
+test('hysteresis holds between its two lines', () => {
+  deepEqual(hysteresis([0, 0.6, 0.7, 0.5, 0.45, 0.6], 0.7, 0.45), [false, false, true, true, false, false]);
+  const noisy = [0.5, 0.65, 0.55, 0.65, 0.55, 0.8, 0.55, 0.65, 0.3];
+  equal(switches(single(noisy, 0.6)), 8);
+  equal(switches(hysteresis(noisy, 0.7, 0.45)), 2);
+});
+
+test('clutch scales by 60 and clamps in place', () => {
+  const half = { x: 13, y: 7 };
+  deepEqual(moveTarget({ x: 0, y: 0 }, { x: 0.1, y: 0 }, 60, half), { x: 6, y: 0 });
+  equal(moveTarget({ x: 12, y: 0 }, { x: 1, y: 0 }, 60, half).x, 13);
+  equal(moveTarget({ x: 13, y: 0 }, { x: -0.1, y: 0 }, 60, half).x, 7);
+});
+test('a long frame does not fling the duck', () => {
+  let s = { x: 0, y: 0, vx: 0, vy: 0 };
+  s = stepSpring(s, { x: 13, y: 7 }, 0.5);
+  ok(Number.isFinite(s.x) && Math.hypot(s.vx, s.vy) <= 25 + 1e-9);
+  ok(Math.hypot(s.x, s.y) <= 12.5);
+  for (let i = 0; i < 600; i++) s = stepSpring(s, { x: 13, y: 7 }, 1 / 60);
+  near(s.x, 13, 0.01);
+});
+
+test('angles average as directions, not numbers', () => {
+  equal(numberMean([350, 10]), 180);
+  const m = vectorMean([350, 10]);
+  near(Math.min(m.deg, 360 - m.deg), 0);
+  ok(m.length > 0.98);
+  near(vectorMean([80, 100]).deg, 90);
+});
+test('opposite directions have no mean', () => equal(vectorMean([0, 180]).deg, null));
+
+const four = (fixed) => {
+  let p = newPad(fixed);
+  for (let i = 0; i < 4; i++) p = press(p, 'plus');
+  return p;
+};
+test('adding 20 lb costs four moves before and one after', () => {
+  const a = four(false), b = four(true);
+  deepEqual([a.weight, a.moves, a.cursor, a.order], [155, 4, 0, ['minus', 'plus', 'done']]);
+  deepEqual([b.weight, b.moves, b.cursor, b.order], [155, 1, 0, ['plus', 'minus', 'done']]);
+  equal(movesTo(b, 'plus'), 0);
+  equal(movesTo(b, 'minus'), 1);
+});
+
+test('black is see-through and brightness is opacity', () => {
+  deepEqual(hudPixel(0, 0, 0), [0, 0, 0, 0]);
+  deepEqual(hudPixel(128, 64, 0), [255, 127, 0, 128]);
+  deepEqual(hudPixel(255, 255, 255), [255, 255, 255, 255]);
+});
+
+test('focus eases over 0.3 s of real time', () => {
+  near(stepFocus(0, true, 0.15), 0.5);
+  equal(stepFocus(0, true, 0.3), 1);
+  equal(stepFocus(1, false, 5), 0);
+  near(timeScale(1), 0.15);
+  equal(timeScale(0), 1);
+});
+
+test('exactly 718 lights, repeatable and varied', () => {
+  const l = makeLights(1);
+  equal(l.length, 718);
+  deepEqual(l, makeLights(1));
+  ok(l.some((x) => x.on) && l.some((x) => !x.on));
+  ok(new Set(l.map((x) => x.brightness)).size > 100);
+});
+
+test('soap comes off once', () => {
+  let p = makePane(10, 10);
+  equal(cleaned(p), 0);
+  p = wipe(p, 0.5, 0.5, 0.2);
+  const once = cleaned(p);
+  ok(once > 0 && once < 1);
+  equal(cleaned(wipe(p, 0.5, 0.5, 0.2)), once);
+  equal(cleaned(wipe(p, 0.5, 0.5, 2)), 1);
+});
