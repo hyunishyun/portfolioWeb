@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building ASL Love: reading sign language through smart glasses, Hyun Ha</title>
+<meta name="description" content="How ASL Love was trained, moved to smart glasses and tested, including what failed, in nine parts with working demos.">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/site.css">
+<script type="module" src="../js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#part-1">Skip to part 1</a>
+<header class="top">
+  <a href="../new.html">Hyun Ha</a>
+  <nav aria-label="Main"><a href="../new.html#work">Work</a><a href="../new.html#devlogs">Devlogs</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+</header>
+<main class="log">
+<nav aria-label="Parts"><a href="../new.html#asl-love">Back to the project</a><ol><li><a href="#part-1"><span>1</span>One hand, one format</a></li><li><a href="#part-2"><span>2</span>Teaching a model 2,731 signs</a></li><li><a href="#part-3"><span>3</span>The model had never seen hands like these</a></li><li><a href="#part-4"><span>4</span>Twenty frames a second</a></li><li><a href="#part-5"><span>5</span>Fingerspelling, slow and fast</a></li><li><a href="#part-6"><span>6</span>From a headset to glasses</a></li><li><a href="#part-7"><span>7</span>Words you can trust</a></li><li><a href="#part-8"><span>8</span>Field notes from the real glasses</a></li><li><a href="#part-9"><span>9</span>A Deaf signer, and what broke</a></li></ol></nav>
+<article>
+<h1>Building ASL Love: reading sign language through smart glasses</h1>
+<p class="when">Written October–November 2026</p>
+<p>In this series, I walk through how I built ASL Love, an app that tries to help someone who doesn't sign follow an ASL signer. A camera on a headset or a pair of glasses looks at the signer, and the wearer sees a letter, a word, or nothing at all.</p>
+<p>I kept it practical. Each part is one problem I ran into, what I tried, what the numbers said, and what is still not solved. Most code examples are Kotlin (the glasses app) and C# (the Unity version for Quest 3). Parts 2 and 5 go deeper into how I designed, trained and tested the two models.</p>
+<p>A few things up front, because they shaped every decision:</p>
+<ul><li>I don't sign. So I can't judge whether a sign was right; the answer always comes from labelled data or from the signer.</li><li>This is not a translator. It reads fingerspelled letters and a list of 50 provisional words.</li><li>A wrong word is worse than no word. Silence and "?" are valid answers.</li><li>Most numbers here come from recorded dataset videos replayed through the app, or from my own tests. Part 9 covers the first session with a fluent Deaf signer, and what it broke.</li></ul>
+<figure><video data-auto muted loop playsinline preload="none" poster="../media/asl/quest-yes.jpg" src="../media/asl/quest-yes.mp4" width="720" height="842" style="max-width:420px" aria-label="Hyun in a Quest headset fingerspelling to a mirror while the app shows Y, E, S"></video><figcaption>The Quest version reading fingerspelling: "partner signing…", then "spelling: Y E _", then "spelled: YES"</figcaption></figure><section id="part-1">
+<p class="meta">Part 1</p>
+<h2>One hand, one format</h2>
+<p class="meta">Device: Meta Quest 3 · Engine: Unity 6 (OpenXR, XR Hands) · Language: C#, Python</p>
+<p>Before any machine learning, I needed one question answered: what is a hand, to my code?</p>
+<p>The Quest tracks hands with 26 joints. MediaPipe, which I'd use on video, gives 21 points. Phones, PCs and headsets all have their own coordinate systems.</p>
+<p>So the first rule of the project became: one hand format. Every platform converts its hands into the same 21 MediaPipe points, in the same "signer space", at the edge. Nothing inside the core logic ever sees a platform type.</p>
+<pre tabindex="0"><code>Quest hand tracking (26 joints)      ┐
+MediaPipe on video (21 points)       ├→  21 points, signer space
+MediaPipe on the phone (21 points)   ┘</code></pre><p class="cap">Every source converts at the edge. The core never sees a platform type. The 21 hand points use the MediaPipe numbering</p>
+<p>The same rule appears in three languages. The C# core in Unity, the Python training code and, later, a Kotlin port for the glasses app all have to compute exactly the same features from the same hand. I couldn't trust that by eye, so I used golden files: one side generates a CSV of inputs and expected outputs from synthetic hands, and every other side has a test that must match it.</p>
+<pre tabindex="0"><code>shared/golden/handshape_features_v1.csv  ← written once from Python
+C#      tools/core-check      must match
+Kotlin  glasses/core :test    must match (max |d| 5.96e-7)</code></pre>
+<p>A rule change means changing all three, regenerating the file, and running all three test suites in the same commit. It sounds heavy. It saved me many times, because the bugs it caught were silent ones: a coordinate flipped on one platform, a feature computed in a different order.</p>
+<h3>The first recogniser: templates</h3>
+<p>The first thing that ran on the headset was very simple: hold a handshape, save its features as a template, and later pick the nearest template. To test it without signing myself, I used the Massey hand-shape photos (Barczak et al. 2011): 2,515 photos of 24 fingerspelled letters from five people.</p>
+<dl class="facts"><div><dt>72.6%</dt><dd>right letter (leave one hand out)</dd></div><div><dt>1.3%</dt><dd>wrong letter</dd></div><div><dt>26.1%</dt><dd>"don't know"</dd></div></dl>
+<p>Those three numbers set the tone for the whole project. A recogniser that says "don't know" a quarter of the time is fine. One that confidently shows the wrong letter is not.</p>
+<figure><img src="../media/devlog/asl-learn.jpg" width="1056" height="320" loading="lazy" alt="Three views of a magenta reference hand beside a green tracked hand for the letters C, D and G"><figcaption>Learning mode on the Quest: the magenta reference hand (approximate, from the Massey photos) next to my tracked hand in green</figcaption></figure>
+</section>
+<section id="part-2">
+<p class="meta">Part 2</p>
+<h2>Teaching a model 2,731 signs</h2>
+<p class="meta">Data: ASL Citizen (Microsoft Research), WLASL · Tools: MediaPipe, PyTorch · Hardware: school PC, RTX PRO 6000 (96 GB)</p>
+<p>Templates can't handle signs, because a sign moves. For that I needed a model trained on many signers.</p>
+<p>ASL Citizen has 83,399 videos of 2,731 signs, recorded on webcams by 52 signers. The test split has 11 signers who never appear in training, which is exactly the question I care about: does it work on someone it has never seen?</p>
+<h3>Step 1: turn videos into hand points</h3>
+<p>I don't train on pixels. I run MediaPipe's hand and pose landmarkers over every frame and keep the points. The whole set took 6.8 hours on 20 workers, with 0 failures. The data stays on my own school PCs and is never shared; only counts and results leave.</p>
+<p>Along the way I found something I didn't expect. MediaPipe's Python package was sending usage logs to a Google server, with no setting to turn it off. The error log showed 56 failed requests; successful ones leave no trace.</p>
+<p>I couldn't block it with a firewall (no admin rights on a school PC), so I made a local copy of the package with that URL pointed at an unreachable address, a 23-byte change. Then I re-extracted 40 videos and checked that the output was bit-identical. The extractor now refuses to run with a library that still contains the URL.</p>
+<h3>Step 2: a model</h3>
+<p>Each sign becomes a sequence of 48 frames × 141 features: both hands in signer space (positions relative to the shoulders, scaled by shoulder width, so camera distance doesn't matter), which hand is present, and where the dominant hand is relative to the head. The sequence is trimmed to the span where a hand is raised and resampled to 48 steps. Left-handed signers are mirrored to one side.</p>
+<p>My first model was a plain transformer. The second followed the design that won Kaggle's Isolated Sign Language Recognition competition, adapted to my features:</p>
+<pre tabindex="0"><code>input (48 × 141)
+  → motion features inside the graph (lag-1 and lag-2 differences)
+  → linear stem + BatchNorm + learned positions
+  → stages of [ 3 × depthwise Conv1D with channel attention (ECA) + 1 × self-attention ]
+  → widen to 2 × d, mean pool over frames that have a hand
+  → late dropout (switched on after epoch 15) → 2,731 classes
+training: drop-path, bf16, 300 epochs, per-epoch checkpoints with exact resume</code></pre>
+<p>The exact resume was not optional: logging out of a school PC kills every running job, and a 300-epoch run takes hours.</p>
+<h3>The rules I set before any number</h3>
+<p>From here on, every test followed the same rules, written into a committed test log before the model saw the data:</p>
+<ul><li><strong>Pre-registration.</strong> The test set (with a SHA-256 of its clip list), the metric, the bars, and what I would do for every outcome are written down first. A later change gets a dated amendment saying whether I had already seen a validation number.</li><li><strong>Choose on validation, test once.</strong> Architecture, augmentation, thresholds and the final model are all decided on validation data. The test set is read once, for the model already chosen, and then it is spent. Anything I compute on it afterwards is labelled exploratory and decides nothing.</li><li><strong>Signers never cross splits.</strong> WLASL's published split had the same source videos in train and test, so I rebuilt it ("split v2": signers grouped by source video, duplicates removed). Models trained on the old split were never scored on the new one.</li><li><strong>Uncertainty over people, not clips.</strong> Clips from one signer are correlated, so intervals are 95% bootstraps over signers, with the same resamples for every model so comparisons are paired.</li><li><strong>Always a baseline.</strong> A published number, my previous model, or a floor: the new model has to beat the old pipeline in every condition.</li></ul>
+<h3>Validation, then one test</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Run (validation, 10,304 videos)</th><th scope="col">ASL Citizen</th><th scope="col">WLASL v2 (unseen dataset)</th></tr></thead><tbody><tr><td>Conv1D + attention, augmentation v1</td><td>83.7%</td><td>60.9%</td></tr><tr><td>Conv1D + attention, augmentation v2</td><td>83.5%</td><td>61.5%</td></tr><tr class="pick"><td>+ WLASL v2 training signers (chosen single model)</td><td>83.9%</td><td>74.0%</td></tr><tr><td>Ensemble of seven (probability average)</td><td>85.7%</td><td>–</td></tr></tbody></table></div><p class="cap">More signers moved the cross-dataset score by 13 points while ASL Citizen stayed flat</p><figure><h4>Right sign as first guess, 11 unseen signers (ASL Citizen test, 32,941 videos)</h4><div class="bars"><div><span>Published baseline (ST-GCN)</span><i style="--v:59.5"></i><b>59.5%</b></div><div><span>My first transformer</span><i style="--v:65.4"></i><b>65.4%</b></div><div class="key"><span>Conv1D + attention</span><i style="--v:77.3"></i><b>77.3%</b></div><div><span>Ensemble of 7</span><i style="--v:79.5"></i><b>79.5%</b></div></div><figcaption>Offline, on webcam videos. Scored once on the test split for the chosen model. Top-5: 94.7% (single), 95.7% (ensemble). The test split was read once for each chosen model. Everything else was decided on validation data</figcaption></figure>
+<p>Per signer, the single model ranged from 70.1% to 89.9% (median 76.2%). The paper's baseline and mine share the split and the metric, not the inputs or the training, so the comparison is about the split, not a head-to-head.</p>
+<h3>An idea that failed its own rule</h3>
+<p>I knew the headset camera would drop frames and lose hands, so I measured those effects on the device and wrote a simulator that applies them to training data: 18–24 frames per second with jitter, the pose held every other frame, runs of lost hands, depth noise when the wrist is out of view. Before training, I wrote the rule: the new model replaces the old one only if it gains at least 2.0 points on device-simulated validation and loses at most 1.0 on clean validation.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Candidate vs baseline</th><th scope="col">Device-simulated</th><th scope="col">Clean</th></tr></thead><tbody><tr><td>single model</td><td>82.7% vs 82.1% (+0.56)</td><td>+0.13</td></tr><tr><td>pair of models</td><td>83.6% vs 83.0% (+0.62)</td><td>+0.31</td></tr></tbody></table></div>
+<p>It helped, just not enough. Rule not met, so the old model stayed. Looking back, the rule itself was too strict: the simulation only cost the baseline 1.78 points, so a 2-point gain was almost impossible. I wrote that down next to the result and didn't change the rule after the fact. <a href="#part-9">Part 9</a> shows the simulator also missed the effect that mattered most.</p>
+</section>
+<section id="part-3">
+<p class="meta">Part 3</p>
+<h2>The model had never seen hands like these</h2>
+<p class="meta">Device: Meta Quest 3 (headset camera) · Engine: Unity 6 + a Java MediaPipe bridge · Language: C#, Java, Python</p>
+<p>I exported the model to the Quest and tried it on my own tracked hands, copying ten dictionary signs about three times each.</p>
+<dl class="facts"><div><dt>0 of 33</dt><dd>attempts got a word</dd></div><div><dt>8% / 16%</dt><dd>of location features more than 3 standard deviations from training</dd></div></dl>
+<p>The model ran correctly: its output on the headset matched PyTorch exactly. The problem was the input. Hands tracked from the wearer's own eyes look nothing like a signer filmed by a webcam.</p>
+<p>So I changed the scenario. The person who doesn't sign wears the headset, and the headset's camera looks at the partner, the signer. That view is much closer to a webcam. It is also the same job a pair of glasses would do later.</p>
+<h3>Measuring the loss instead of guessing</h3>
+<p>Now the question was how much the headset's camera path loses compared with the offline pipeline. I put the Quest on a mannequin in front of a monitor and replayed the same validation clips through it.</p>
+<figure><img src="../media/devlog/asl-rig.jpg" width="1056" height="430" loading="lazy" alt="A Quest 3 headset strapped to a mannequin head on a desk in front of a dark monitor"><figcaption>The test rig: a Quest 3 on a mannequin, watching sign videos on a monitor. A fixed stand removed head motion from the measurement</figcaption></figure>
+<p>To find where the points go, I split the path into steps and ran the same clips through each one.</p>
+<figure><h4>Hand found on the same instants of the same clips</h4><div class="bars"><div><span>Offline (PC, full video)</span><i style="--v:93.7"></i><b>93.7%</b></div><div><span>PC at the headset's view size</span><i style="--v:91.9"></i><b>91.9%</b></div><div><span>Android MediaPipe, same frames</span><i style="--v:91.7"></i><b>91.7%</b></div><div class="key"><span>Real monitor + headset camera</span><i style="--v:79.5"></i><b>79.5%</b></div></div><figcaption>The Android library cost 0.1 points. The monitor and the camera together cost 12.2: the only material step. Splitting the loss into steps (round 5). The library port was not the problem; the optics were</figcaption></figure>
+<p>That one chart changed what I worked on. I had been ready to rewrite the Android bridge. Instead I left it alone and worked on framing, segmentation and the decision rule.</p>
+<p>In the end, with the trained model running on the headset, 75 validation clips on the monitor gave this:</p>
+<dl class="facts"><div><dt>53 / 75</dt><dd>right word shown</dd></div><div><dt>0</dt><dd>wrong words shown</dd></div><div><dt>18</dt><dd>"?" (not sure)</dd></div></dl>
+<p>These are the clips that were used to choose the model, shown on a monitor. It's a pipeline check, not real-world accuracy. But "0 wrong" mattered more to me than "53 right".</p>
+</section>
+<section id="part-4">
+<p class="meta">Part 4</p>
+<h2>Twenty frames a second</h2>
+<p class="meta">Device: Meta Quest 3 · Pipeline: camera → pose landmarker → hand landmarker → features · Language: Java, C#</p>
+<p>A sign can be over in half a second. If the camera path processes too few frames, fast signs lose their shape. I set a gate of 20 processed frames per second in every minute of a test, and the headset kept landing just under it: 18.7.</p>
+<p>Changing the landmarker's input size (384, 480 or 640 pixels) changed nothing. So I built five options into one build and screened them on the same clips, with the choice rule written down before the screen:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Option</th><th scope="col">Frames/s (worst minute)</th><th scope="col">Note</th></tr></thead><tbody><tr><td>Reference</td><td>19.62 (18.75)</td><td></td></tr><tr><td>C3 higher CPU/GPU level</td><td>19.77</td><td>the clock didn't rise</td></tr><tr class="pick"><td>C2 pipelined pose</td><td>21.50 (20.45)</td><td>chosen</td></tr><tr><td>C5 GPU delegate</td><td>47.95</td><td>but 7.7 points fewer hands found</td></tr><tr><td>C4 two hand trackers</td><td>–</td><td>failed its PC check, never screened</td></tr></tbody></table></div><figure class="demo" data-demo="pipeline"><h3>Start the hands while pose is still running</h3><div class="stage"></div><figcaption>Before, hands wait for pose: 19.62 fps. After (C2), hands start the next frame while pose runs: 21.50 fps. The hand stage uses the most recent person box instead of waiting<small>Interactive re-creation. Schematic, with every stage drawn equally long</small></figcaption></figure>
+<p>The GPU result taught me something. It was more than twice as fast, and I almost took it. But it found fewer hands, and the whole point of speed was to find more. A faster number that measures the wrong thing is not a win.</p>
+<p>With the sign model running beside it, the chosen option held 22.8–27.8 processed frames per second per minute, and a result was ready about 109 ms after a sign ended.</p>
+</section>
+<section id="part-5">
+<p class="meta">Part 5</p>
+<h2>Fingerspelling, slow and fast</h2>
+<p class="meta">Data: Massey, SigNN, ChicagoFSWild(+), FSboard · Models: letter MLP, CTC sequence model · Language: C#, Kotlin, Python</p>
+<p>Names, places and new words are fingerspelled. So letters matter as much as signs.</p>
+<h3>The wearer's own letters</h3>
+<p>I first tried teaching the wearer to spell a reply, read by the headset's hand tracking. From the wearer's own eyes, the thumb hides behind the fingers in half the alphabet. For A, E, M, N, S and T, the Quest's tracking gave the right letter at most 31% of the time, in every hand pose I measured. No setting fixes a thumb you can't see. (In the glasses app, the reply became speech recognised on the phone instead.)</p>
+<h3>The partner's letters</h3>
+<p>From the front, letters are much easier. A small network trained on two hand-shape datasets (SigNN and Massey) read my own spelling in a mirror far better than templates: 8 of 15 words exactly, against 2 of 15 (scored afterwards on the recorded points). Letters show only from the second one, so a single handshape inside a sign doesn't turn into a "word".</p>
+<pre tabindex="0"><code>spelling: H I _      ← while letters come in
+spelled:  HI         ← held for 4 seconds</code></pre>
+<h3>Fluent fingerspelling</h3>
+<p>Fluent signers spell at five or six letters a second, much faster than a hold-and-release letter reader can follow. That needs a sequence model trained with CTC, which learns a whole spelled word from the word label alone, without marking where each letter starts.</p>
+<p>The biggest training set, FSboard, is 150,980 videos and about 1.45 TB, more than one PC can hold. I streamed it in batches of 800 (download, extract points, verify, delete) and split the work over five school PCs, carrying results between them on an SSD with checksums. One PC alone was estimated at 98 hours; split, it took about 25 hours each. Result: 158 of 158 batches, 0 failed.</p>
+<h3>Designing the model</h3>
+<p>I trained a big model first and then taught a small one to copy it, because only the small one fits on a phone next to everything else:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Part</th><th scope="col">Design</th><th scope="col">Parameters</th></tr></thead><tbody><tr><td>Teacher</td><td>Conformer, 17 layers, width 384; CTC head plus an attention decoder used only during training; every frame at 30 Hz; 200 epochs</td><td>62.9M</td></tr><tr><td>Student</td><td>12 blocks of Conv1D (ECA) + attention, width 256; four heads: CTC, distillation from the teacher, "is this fingerspelling?", letter confidence</td><td>9.7M</td></tr><tr><td>Device input</td><td>frames resampled to 15 or 10 per second with jitter, pose held every other frame, 6% of hands dropped, as the phone delivers them</td><td></td></tr><tr><td>Negatives</td><td>isolated signs trained with an empty target, so the student learns to stay silent on signs that aren't spelling</td><td></td></tr><tr><td>Pre-training</td><td>masked reconstruction (40% of frames hidden) on 125,176 clips of other signing</td><td></td></tr></tbody></table></div>
+<p>Before the real runs I did six short pilots, labelled as pilots and never eligible as the final model. They fixed the warm-up and showed the teacher had to run alone on the GPU (one pilot reserved 127 GB on a 96 GB card through Windows' memory fallback and starved the extraction beside it). Then I froze the whole training configuration with a hash. A run whose code doesn't match the hash refuses to start.</p>
+<h3>Three candidates, one rule</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Student</th><th scope="col">Pre-training</th><th scope="col">Alphabet</th><th scope="col">Validation error (15 frames/s)</th></tr></thead><tbody><tr><td>A</td><td>on</td><td>letters only</td><td>6.71%</td></tr><tr><td>B</td><td>on</td><td>full</td><td>5.45%</td></tr><tr class="pick"><td>C (chosen)</td><td>off</td><td>full</td><td>5.07%</td></tr></tbody></table></div>
+<p>A against B isolates the alphabet; B against C isolates pre-training. The rule was written first: among models within 0.30 points of the best, take the smallest. Two results surprised me. Pre-training didn't help once I had 126,000 labelled clips, and the full alphabet beat letters only. The thresholds for when to show text were then fitted once, on WLASL validation clips that aren't spelling: 1.51% shown wrongly, 99.53% of real spelling shown.</p>
+<h3>The test, run once</h3>
+<div class="scroll"><table><thead><tr><th scope="col">FSboard test (2,614 clips, 15 signers)</th><th scope="col">Student C</th><th scope="col">Teacher</th><th scope="col">Old letter reader</th></tr></thead><tbody><tr><td>every frame (30/s)</td><td>4.61%</td><td>4.30%</td><td>83.3%</td></tr><tr class="pick"><td>15 frames/s, device simulation</td><td>5.29%</td><td>5.79%</td><td>90.1%</td></tr><tr><td>10 frames/s, device simulation</td><td>6.68%</td><td>8.10%</td><td>91.7%</td></tr><tr><td>hand shrunk to partner distance, 15/s</td><td>5.43%</td><td>5.92%</td><td>90.4%</td></tr></tbody></table></div><p class="cap">Character error rate; lower is better. 95% interval at 15 frames/s: 3.45–7.51% (bootstrap over signers)</p>
+<p>All six bars I'd written down were met: beat the old reader in every condition; error under 20% at 15 frames/s and under 30% at partner distance; losing at most 3 points at 10 frames/s (+1.39, so the glasses get the same model); third-person ChicagoFSWild letter accuracy 74.9% against a published 66.3% (an approximate comparison, and the interval crosses the bar); and no more than 5% false spelling on isolated signs (0.4%) and on headset recordings (0 of 133). The 9.7M student even beat its 62.9M teacher at 15 and 10 frames per second. My best guess is that it trained on device-like input and the teacher didn't.</p>
+<dl class="facts"><div><dt>5.29%</dt><dd>character error on FSboard test (15 frames/s)</dd></div><div><dt>62.6%</dt><dd>of ordinary news sentences got text that was never spelled</dd></div></dl>
+<p>The second number is the problem. The model reads real spelling well, but it also "spells" ordinary signing, because its negatives had only been isolated signs. I tried four fixes, each with its bars written down first:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Try</th><th scope="col">Idea</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Gate 1</td><td>fine-tune with continuous signing as negatives</td><td>false spelling 2.9%, but real spelling shown dropped 7.5 points: missed</td></tr><tr><td>Gate 2</td><td>fine-tune shared layers</td><td>false spelling 1.6%, but error rate +1.16 points: missed</td></tr><tr class="pick"><td>Gate 3</td><td>a separate "is this spelling?" branch beside the frozen model</td><td>passed: 4.67% on a new signer (was 60.3%), error rate unchanged</td></tr><tr><td>Display check</td><td>new signers, sentences with no spelling</td><td>6.32% shown (bar 3%): missed</td></tr></tbody></table></div>
+<p>Gates 1 and 2 kept trading one bar for another, because the same weights were doing two jobs. Gate 3 worked because it was structural: freezing the reader means its text can't get worse, by construction. So fluent fingerspelling stays off on the display. It was the hardest thing to accept: a model that is good at its job, and still not safe to show.</p>
+</section>
+<section id="part-6">
+<p class="meta">Part 6</p>
+<h2>From a headset to glasses</h2>
+<p class="meta">Device: Meta Ray-Ban Display + Galaxy S25 · SDK: Meta Wearables Device Access Toolkit 1.0 · Runtime: MediaPipe Tasks, ONNX Runtime Android · Language: Kotlin</p>
+<p>Nobody wears a Quest to a conversation. Glasses are the real product. Meta Ray-Ban Display has a camera and a small display, and apps run on the paired phone.</p>
+<pre tabindex="0"><code>Glasses camera   360×640, Bluetooth
+Pose → crop      find the person
+Hands            21 points × 2
+Letters + signs  ONNX on phone
+Caption          or nothing</code></pre><p class="cap">The glasses pipeline. Everything after the camera runs on the phone. Frames never leave it</p>
+<p>I ported the core logic to Kotlin and held it to the same golden files as the C# and Python versions. When the phone later disagreed with the PC on some clips, that made the diagnosis quick: replaying the phone's own landmark rows through Python gave identical results on 266 of 266 clips. The code was the same. The difference was MediaPipe itself, which found a hand on 4% of frames on one platform but not the other, with no bias either way.</p>
+<h3>Tiny hands</h3>
+<p>The glasses camera is wide. MediaPipe shrinks the whole frame to 192 pixels to look for palms, so a signer a couple of metres away has a palm of about 4 pixels. It's almost never found.</p>
+<p>But a whole person is still easy to find at that size. So: find the person with the pose landmarker, cut a square about three shoulder widths wide around them, and look for hands only inside it.</p>
+<pre tabindex="0"><code>// PoseCrop.kt (simplified from the real function)
+val sw = hypot((lx - rx) * w, (ly - ry) * h)   // shoulder width in pixels
+if (!(sw.isFinite() &amp;&amp; sw &gt; 0.0)) return null
+val side = C * sw                              // C = 3.0
+return CropWindow(0.5 * (lx + rx) * w, 0.5 * (ly + ry) * h, side)</code></pre><figure><img src="../media/devlog/asl-crop.jpg" width="1056" height="214" loading="lazy" alt="Hyun signing, small in a dark frame, beside the enlarged crop with hand points drawn on it"><figcaption>The app's crop code on one of my own clips, placed small in a glasses-size frame. In 92 frames the whole frame found a hand 0 times; the crop found one 49 times</figcaption></figure><figure class="demo" data-demo="crop"><h3>Turn the crop on</h3><div class="stage"></div><figcaption>Hands found: 12–15% with the whole frame, 87–89% with the crop. Right sign on the first guess: 5–7% against 68–74%. The crop recovers most of what the wide view loses, but stays 10–15 points below a webcam-style framing<small>Interactive re-creation. Signer small in a wide view (dataset clips rendered at glasses size), offline, on validation clips</small></figcaption></figure>
+</section>
+<section id="part-7">
+<p class="meta">Part 7</p>
+<h2>Words you can trust</h2>
+<p class="meta">Model: 2,731 classes, 50 words allowed on screen · Test: phone replay on a Galaxy S25 · Language: Kotlin, Python</p>
+<p>The model knows 2,731 signs, but only 50 provisional words may appear on the glasses. Anything else, a sign outside the list or a sign the model never learned, must stay silent. So the real design question is a threshold: how sure must the model be before a word appears?</p>
+<p>I picked it with a rule written before seeing any numbers: the smallest threshold where at least 90% of shown words are right and at most 2% of out-of-list signs show as a word, at both camera framings.</p>
+<p>On the glasses, below the threshold, nothing changes on the card. Above it:</p>
+<pre tabindex="0"><code>sign: hello
+sign model; unconfirmed 62%</code></pre>
+<h3>Where the coverage went</h3>
+<p>The first fit was precise but showed a word for only 24–35% of list signs, far below the Quest's 70%. I classified every clip by the first stage that failed. The biggest loss wasn't the model at all: dataset clips start with the hands already up, and my segmenter waits for the hands to go down first. A test artefact, fixed by adding a second of empty frames before each replayed clip.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Right word shown, 295 validation list clips (phone replay)</th><th scope="col">Webcam-style framing</th><th scope="col">Signer small in a wide view</th></tr></thead><tbody><tr><td>No lead</td><td>34.9%</td><td>27.8%</td></tr><tr><td>+ 1 s lead before each clip</td><td>83.1%</td><td>64.4%</td></tr><tr><td>+ pose search (2× centre)</td><td>83.1%</td><td>73.6%</td></tr><tr class="pick"><td>+ automatic hand choice</td><td>88.1%</td><td>77.3%</td></tr></tbody></table></div><p class="cap">Finding the coverage again, one stage at a time. The first row is the PC twin on the same clips</p>
+<p>More segments also meant more never-trained signs slipping through, so the threshold went up to 0.47 before the final test.</p>
+<h3>The test</h3>
+<p>The final check ran on 11 signers the model had never seen, 1,624 clips per framing, played through the real phone app. I wrote down the bars and what each outcome would mean before running it, and ran it once.</p>
+<dl class="facts"><div><dt>97.9%</dt><dd>of shown words right (both framings)</dd></div><div><dt>0.2–0.3%</dt><dd>of out-of-list signs shown as a word</dd></div><div><dt>80% / 75%</dt><dd>of list signs got a word</dd></div><div><dt>~15 ms</dt><dd>result ready after the sign (p95)</dd></div></dl>
+<p>An earlier version of this test had failed one bar (the phone agreed with the PC on 80% of clips against a 90% bar). I recorded that as a miss, spent that test set, diagnosed it, and set a new bar from validation data instead of a round number. Writing "missed" in my own log was uncomfortable. It's also the reason I trust the pass.</p>
+<p>The average hides a spread: per signer, coverage ran from 62% to 95% in the webcam framing and from 56% to 92% in the wide one. Some people's signing is simply harder for this model, and the next dataset has to include more of them.</p>
+<h3>Why not more words?</h3>
+<figure class="demo" data-demo="vocab"><h3>Pick a word list</h3><div class="stage"></div><figcaption>Bigger vocabulary, higher threshold, lower coverage. 50 words cover 73% and 63%, all 2,458 cover 9% and 7%. Precision stayed 96.5–100% in every row. To keep never-trained signs under 2%, the threshold has to rise with the vocabulary, and coverage falls<small>Interactive re-creation. 7 held-out signers, offline. Coverage shown for both framings</small></figcaption></figure>
+<p>A 250-word version passed its own phone test too (precision 94–96%), but gave a word for only 36% / 31% of list signs. Fifty words that usually show beat 250 words that usually don't. The 50 stay the default.</p>
+</section>
+<section id="part-8">
+<p class="meta">Part 8</p>
+<h2>Field notes from the real glasses</h2>
+<p class="meta">Device: Meta Ray-Ban Display, Galaxy S25 (Android 16) · SDK: DAT 1.0.0 · Language: Kotlin</p>
+<p>Replays only get you so far. These are the things I learned with the real glasses on.</p>
+<h3>The picture gets worse after a minute</h3>
+<p>The glasses stream the camera over Bluetooth Classic with an adaptive ladder. On a weak link it steps down from 504×896 to 360×640 and compresses harder. Every run at the default quality that I have on record dropped within 10–75 seconds. An app can only choose the quality step and the frame rate.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Delivered frame size during one dry run</th><th scope="col">0–30 s</th><th scope="col">30–53 s</th><th scope="col">After 53 s</th></tr></thead><tbody><tr><td>MEDIUM</td><td>504×896</td><td>360×640</td><td>504×896 again</td></tr><tr><td>LOW</td><td>360×640 from the first frame</td><td>no step</td><td>no step</td></tr></tbody></table></div><p class="cap">In this run MEDIUM came back after 53 s, the first recovery I had seen. In every other run it stayed down. So the app asks for the low step from the start: there is nothing left to drop to</p>
+<h3>A stuck link</h3>
+<p>After the glasses reset the Bluetooth connection, the SDK stayed disconnected for about six minutes while the Meta AI app showed the glasses as connected. A fresh app process reconnected in half a second. So the app restarts itself: if its link is down for 30 seconds while the app is on screen and the glasses are worn, it relaunches, at most three times an hour.</p>
+<h3>A week with no sessions</h3>
+<p>From October 28 to November 4, every session was refused with an "update required" error. Meta's own sample app failed the same way, so I stopped debugging my code and built a fallback: the same pipeline on the phone's back camera, so I could keep testing.</p>
+<h3>First test with people</h3>
+<p>On November 4, classmates who don't sign tried it from a card of beginner signs. The glasses read 41 sign attempts and showed 0 words (38 "not a list word", 3 "not sure"). For beginner signs and a 50-word list, that is the design working. I kept it as evidence instead of tuning towards it.</p>
+<p>But the test found two real bugs. The letter hand was still set from my mirror rehearsal, so right-handed classmates got few letters: now both hands are read. And a camera stop at 11:30 couldn't be explained, because the phone's shared log had been overwritten by the evening: now the app writes its own rotating log file.</p>
+<h3>A hand holding a phone looks like letters</h3>
+<p>In the next rehearsal, the letters M and G kept appearing at the start of a run. My hand holding the phone was being read before the app had decided which hand was signing. Now no letters show until one hand clearly leads:</p>
+<pre tabindex="0"><code>// LetterPick.kt (simplified): each hand's raised share is a smoothed average
+if (!decided) {
+    if (shareOther &gt; shareDominant + margin) useOther = true
+    else if (shareDominant &gt; shareOther + margin) useOther = false
+    else if (waited &amp;&amp; otherOpen &gt; dominantOpen) useOther = true
+    else return false        // nobody leads yet: show nothing
+    decided = true
+}</code></pre>
+<h3>Showing what the wearer sees</h3>
+<p>The glasses' own screen recording takes the camera away from the app, so I couldn't record the wearer's view. I built a demo view on the phone instead: the camera picture with the exact card the glasses get drawn over it as light. On an additive display, black is see-through, so brightness becomes opacity:</p>
+<pre tabindex="0"><code>// HudPixels.kt
+val a = maxOf(r, g, b)               // the brightest channel = how opaque
+if (a == 0) return 0                 // black = see-through
+return (a shl 24) or ((r * 255 / a) shl 16) or ((g * 255 / a) shl 8) or (b * 255 / a)</code></pre><figure class="demo" data-demo="hud"><h3>Pick a card colour</h3><div class="stage"></div><figcaption>A black card disappears and only its text is left. The brighter the card, the more it covers the room<small>Interactive re-creation. The same rule as HudPixels.kt, over a frame recorded through the glasses</small></figcaption></figure>
+</section>
+<section id="part-9">
+<p class="meta">Part 9</p>
+<h2>A Deaf signer, and what broke</h2>
+<p class="meta">Device: Meta Ray-Ban Display, Galaxy S25 · Date: November 11, 2026 · Language: Kotlin, Python</p>
+<p>Every number so far came from replays or from me. On November 11, a fluent Deaf signer finally sat in front of the glasses. Fingerspelling worked: the app read 39 spelled words. Sign words did not:</p>
+<dl class="facts"><div><dt>0 of 87</dt><dd>sign results showed a word for the Deaf signer</dd></div><div><dt>44</dt><dd>words shown, none wrong, when I copied the same signs that evening (phone camera)</dd></div><div><dt>4–5</dt><dd>frames per sign in the signer's word block, against about 50 in training</dd></div></dl>
+<p>I didn't touch the model that night. I compared the logs first:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Run</th><th scope="col">Frames/s delivered</th><th scope="col">Frames with a hand</th><th scope="col">Length of a sign</th><th scope="col">Shown</th></tr></thead><tbody><tr class="pick"><td>Deaf signer, glasses, word block</td><td>6.5</td><td>4–19%</td><td>~0.7 s</td><td>0</td></tr><tr><td>Me, glasses, at a mirror</td><td>15</td><td>69%</td><td>~1.5 s</td><td>11</td></tr><tr><td>Me, phone camera</td><td>9</td><td>36%</td><td>~1.5 s</td><td>44</td></tr></tbody></table></div>
+<p>Two things happened at once. The glasses' stream fell to its 7 frames-per-second tier, and a fluent signer signs about twice as fast as a learner like me. A sign got 4–5 frames. Every clip I had trained and tested on had about 50. I also ruled things out: it wasn't a left-right flip, the segmenter's height setting, or the phone being overloaded (its dropped-frame counter never moved; the glasses simply sent fewer frames).</p>
+<h3>Checking the cause offline</h3>
+<p>I took validation clips, thinned their frames and sped them up, and ran them through the same pipeline:</p>
+<figure class="demo" data-demo="frames"><h3>Take frames away from a sign</h3><div class="stage"></div><figcaption>Right word shown: 77.6% at 30 frames per second, 77.3% at 15, 66.8% at 6.5, 48.1% at 6.5 and double speed, 34.2% at 6.5 and triple speed. The segmenter kept finding the sign (82–93% of clips); the model lost it. Out-of-list signs shown stayed at 0.3–0.7% in every row. Only frames per sign matter: 15 frames/s at double speed behaves like 7.5 frames/s at normal speed<small>Interactive re-creation. 295 validation clips, webcam framing. The hand is my own recording, cut to 1.5 s for the demo</small></figcaption></figure>
+<p>This is also what <a href="#part-2">Part 2</a>'s device simulator missed. It modelled 18–24 frames per second from the Quest. Nobody had measured 6.5.</p>
+<h3>A fix that failed its rule</h3>
+<p>I trained a candidate on few-frame, sped-up copies of the training clips, with the rule written before any of its numbers: better at low frame rates, no worse at high ones, and no word shown that I hadn't signed in my own recordings. It gained up to 14 points at 6.5 frames per second and double speed. But at its own threshold it showed one or two words I never signed. Rule missed, so the old model stayed. An average of the two models missed the same way.</p>
+<h3>What did help</h3>
+<p>The cause was the stream, so the fix went there too. The app now warns the wearer when the stream gets slow, and the phone stays in front of the wearer instead of in a pocket, where the Bluetooth link degrades. On the next glasses recording, with the stream holding 15 frames per second, the app showed 34 words, all in the order I signed them, none wrong. That is still me, a non-signer. The real test, a fluent signer at full speed, has to be run again.</p>
+<blockquote>The lesson I'll carry forward: benchmarks are recorded at 30 frames per second; devices aren't. The next model has to be trained for the frame budget of the camera it runs behind, and tested on recordings from that camera.</blockquote>
+<h3>Conclusion</h3>
+<p>Looking back, most of the work wasn't the model. It was finding out exactly where things were lost (the optics, not the library; the frame rate, not the classifier), refusing to show a word I couldn't stand behind, and writing down what "pass" means before looking.</p>
+<p>Here's where it stands:</p>
+<ul><li><strong>Works in replays:</strong> 50 words on the glasses' phone pipeline, 97.9% of shown words right on 11 unseen dataset signers; fluent fingerspelling at 5.29% character error.</li><li><strong>Works in my own tests:</strong> letters on the glasses, the low-quality stream, the hand choice, the demo view, sign words at 15 frames per second.</li><li><strong>Tried once with a Deaf signer:</strong> letters worked (39 words). Sign words showed nothing, because the stream fell to 6.5 frames per second.</li><li><strong>Off on purpose:</strong> fluent fingerspelling inside sentences, until it stops spelling things nobody spelled.</li></ul>
+<h3>What's next</h3>
+<ol><li>More sessions with fluent ASL signers, through the glasses camera, at real distances and real speeds.</li><li>A sign model trained and tested for the glasses' frame budget, on glasses recordings.</li><li>A word list chosen and checked by Deaf signers instead of me.</li><li>Fingerspelling inside sentences, with labelled in-sentence data.</li></ol>
+<h3>Credits and resources</h3>
+<ul><li>ASL Citizen (Microsoft Research), WLASL, ChicagoFSWild and ChicagoFSWild+, FSboard, How2Sign, DailyMoth-70h, OpenASL: research datasets, used non-commercially; no clips are shown here.</li><li>Massey hand shapes (Barczak et al. 2011) and SigNN for the letter models.</li><li>MediaPipe Tasks (Google), ONNX Runtime, Unity, the Meta Wearables Device Access Toolkit.</li><li>Built with Claude Code as my coding assistant.</li></ul>
+</section>
+</article>
+</main>
+</body>
+</html>

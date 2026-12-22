@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building Laser Duckie, Hyun Ha</title>
+<meta name="description" content="How a hands-only mixed reality shooter for Quest 3 was built, tested and rebuilt, in six parts with working demos.">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/site.css">
+<script type="module" src="../js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#part-1">Skip to part 1</a>
+<header class="top">
+  <a href="../new.html">Hyun Ha</a>
+  <nav aria-label="Main"><a href="../new.html#work">Work</a><a href="../new.html#devlogs">Devlogs</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+</header>
+<main class="log">
+<nav aria-label="Parts"><a href="../new.html#laser-duckie">Back to the project</a><ol><li><a href="#part-1"><span>1</span>Your Hands Are the Controller</a></li><li><a href="#part-2"><span>2</span>Three Games to Find One</a></li><li><a href="#part-3"><span>3</span>A Board That Floats</a></li><li><a href="#part-4"><span>4</span>Teaching With Ghost Hands</a></li><li><a href="#part-5"><span>5</span>Balancing With a Fake Player</a></li><li><a href="#part-6"><span>6</span>Choose With Your Eyes</a></li></ol></nav>
+<article>
+<h1>Building Laser Duckie</h1>
+<p class="when">Written October–November 2026. Dates in the text are month/day</p>
+<p>A seated, hands-only mixed-reality wave shooter for Meta Quest 3 (Unity 6, C#). Each part explains one spatial-computing idea with a figure, a few lines of real code from the game and what happened on the headset. Images are editor captures.</p><section id="part-1">
+<p class="meta">Part 1</p>
+<h2>Your Hands Are the Controller</h2>
+<p class="meta">How a fist, a three-finger grip and a pinch become numbers, and how those numbers fly a duck.</p>
+<p>Laser Duckie is a seated, hands-only wave shooter for Meta Quest 3. There is no controller. Your left fist flies a rubber duck through a small neon arena that floats over your desk. Your right hand drags a yellow 3D cursor that the duck aims at. A pinch fires.</p>
+<p>In this post I go through the small pieces of math that turn tracked finger joints into those three verbs. I kept it practical: every snippet is real code from the game (Unity, C#), shortened a little. I designed and directed the game and tested it on my Quest 3. An AI coding agent (Claude) wrote most of the code under my direction, so when I say "we", that is who I mean.</p>
+<h3>Three verbs, two hands</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Hand</th><th scope="col">Gesture</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Left</td><td>Fist, then move</td><td>Fly anywhere in the 3D arena</td></tr><tr><td>Left</td><td>Open hand</td><td>Hover where you let go</td></tr><tr><td>Right</td><td>Three-finger fist (index out), then move</td><td>Drag the 3D cursor; the duck faces it</td></tr><tr><td>Right</td><td>Pinch while that fist holds</td><td>Fire; keep it closed for automatic fire</td></tr></tbody></table></div>
+<figure><img src="../media/devlog/duckie-01.jpg" width="1048" height="584" loading="lazy" alt="The tutorial&#x27;s ghost hand showing the flight fist. (Editor capture.)"><figcaption>The tutorial's ghost hand showing the flight fist. (Editor capture.)</figcaption></figure>
+<figure><img src="../media/devlog/duckie-02.jpg" width="1048" height="584" loading="lazy" alt="The aim grip: middle, ring and little finger closed, index out, thumb pinching the index to fire. (Editor capture.)"><figcaption>The aim grip: middle, ring and little finger closed, index out, thumb pinching the index to fire. (Editor capture.)</figcaption></figure>
+<p>The aim grip was my idea from the second day of the project. Three fingers hold the cursor like the handle of a gun, and the index is the trigger. That gesture has been through four versions of this game and it is still here.</p>
+<p>Every frame, the game walks the same pipeline: distances → 0..1 values → on/off → movement. Let's go step by step.</p>
+<h3>Step 1: A distance becomes a number from 0 to 1</h3>
+<p>The hand tracker gives us joint positions. It does not tell us "this is a fist". We have to decide that ourselves.</p>
+<p>The simplest useful measure is the distance from each fingertip to the palm. Open fingers are far from the palm. Curled fingers are close.</p>
+<p><code>Mathf.InverseLerp(a, b, x)</code> answers the question "how far is x on the way from a to b?" as a number from 0 to 1. Pass the open distance as <code>a</code> and the closed distance as <code>b</code>, and you get a curl value: 0 = open, 1 = closed.</p>
+<pre tabindex="0"><code>// Fingertip-to-palm distance: 0.10 m reads as open, 0.05 m as closed.
+float fingerOpenDistance = 0.10f, fingerClosedDistance = 0.05f;
+float rawGrip = Mathf.InverseLerp(fingerOpenDistance, fingerClosedDistance, gripTotal / gripCounted);
+// The pinch is the same idea: thumb tip to index tip, 6 cm open, 1.5 cm closed.
+float rawPinch = Mathf.InverseLerp(0.06f, 0.015f, thumbToIndex);</code></pre>
+<p>We keep three curl values per hand, because the gestures need different fingers:</p>
+<ul><li><strong>Fist strength:</strong> all four fingers. This is the flight hand.</li><li><strong>Grip strength:</strong> middle, ring and little only. This is the aim grip, so the index can be out.</li><li><strong>Index curl:</strong> the index alone. We use it to tell a real pinch from a finger uncurling.</li></ul>
+<p>Why not use the index in the aim fist? Because on the headset a pointing hand already reads as a full fist on the four-finger average (about 4.7 cm). If the pinch depended on fist strength, pointing would count as gripping. We measured that on the Quest 3 on 10/08, and it is why the grip leaves the index out.</p>
+<h3>Step 2: Smoothing that doesn't care about frame rate</h3>
+<p>Tracked joints jitter. The usual fix is to move a little toward the new value each frame:</p>
+<pre tabindex="0"><code>value = Mathf.Lerp(value, raw, 0.3f); // 30 % of the way, every frame</code></pre>
+<p>The problem: "every frame" changes with the frame rate. At 72 Hz and at 90 Hz this smooths by different amounts. The frame-rate-independent version uses an exponential:</p>
+<pre tabindex="0"><code>// Rate 18 per second for values, 25 for positions.
+float t = 1f - Mathf.Exp(-valueSmoothing * Time.unscaledDeltaTime);
+state.GripStrength = Mathf.Lerp(state.GripStrength, Mathf.Clamp01(rawGrip), t);</code></pre>
+<p>Two frames of 1/144 s now move the value exactly as far as one frame of 1/72 s. One more detail: when a hand comes back after tracking was lost, the first sample snaps (<code>t = 1</code>) instead of easing in from where the hand disappeared.</p>
+<h3>Step 3: Two thresholds, not one</h3>
+<p>Now we have a fist value between 0 and 1. When is the fist "closed"?</p>
+<p>The obvious answer is a single threshold: <code>closed = fist &gt; 0.6</code>. On a real hand this flickers. A hand resting near 0.6 crosses it many times a second, and each crossing grabs and releases the duck.</p>
+<p>The fix is hysteresis: one threshold to turn on and a lower one to turn off. Between them, nothing changes.</p>
+<figure class="demo" data-demo="gates"><h3>Rest your fist near the line</h3><div class="stage"></div><figcaption>A single line at 0.6 flickers when the hand rests near it. Two lines, 0.7 to close and 0.45 to open, ignore the noise<small>Interactive re-creation. The noise is made up for the demo, the thresholds are the game's</small></figcaption></figure>
+<pre tabindex="0"><code>public GateEdge Step(float value, float onThreshold, float offThreshold)
+{
+    // Off -&gt; on only above the high line
+    if (!IsOn &amp;&amp; value &gt;= onThreshold) { IsOn = true; return GateEdge.Rising; }
+    // On -&gt; off only below the low line
+    if (IsOn &amp;&amp; value &lt;= offThreshold) { IsOn = false; return GateEdge.Falling; }
+    // In between: keep whatever we were
+    return GateEdge.None;
+}</code></pre>
+<p>Both fists use 0.7 to turn on and 0.45 to turn off. On the headset (10/11 pose recordings), a real fist and a real three-finger fist both read at least 0.97, so 0.7 is easy to reach on purpose and hard to reach by accident.</p>
+<h3>Step 4: The clutch, relative instead of absolute</h3>
+<p>This is the part I like most.</p>
+<p>The arena is about 26 m wide in game units (it is shown at table size, about 0.85 m). If your hand position mapped directly to the duck's position, you would have to hold your arm in exactly the right place forever, and you'd run out of reach at the edges.</p>
+<p>Instead, the fist works like a clutch, like picking up a computer mouse and putting it down again:</p>
+<ul><li><strong>Close the fist:</strong> the duck's target starts where the duck is now. Nothing jumps.</li><li><strong>Move the fist:</strong> the target moves by your hand's movement times 60.</li><li><strong>Open the fist:</strong> the target stays put. Move your hand back, close it again, keep going.</li></ul>
+<figure class="demo" data-demo="clutch"><h3>Drag, let go, drag again</h3><div class="stage"></div><figcaption>Drag inside the arena to fly the duck. Let go, move back and drag again to keep going. Arrow keys work too<small>Interactive re-creation. The arena, the gain of 60 and the spring are the game's values. One drag across the pane counts as 20 cm of hand</small></figcaption></figure>
+<pre tabindex="0"><code>// Each frame while the fist is held: how far did the palm move?
+if (edge == GateEdge.Rising) _lastPalmPosition = palmPosition; // grab: start from here
+if (_gate.IsOn) { delta = palmPosition - _lastPalmPosition; _lastPalmPosition = palmPosition; }
+// The clutch: start at the duck, add the scaled hand movement, clamp to the arena.
+if (clutchHeld &amp;&amp; !_clutched) { _clutched = true; _target = characterPosition; }
+if (_clutched) _target = bounds.Clamp(_target + clutchDelta * positionScale); // positionScale = 60</code></pre>
+<p>That's vector subtraction (palm now minus palm last frame) and scaling (times 60), and nothing else. With a gain of 60:</p>
+<ul><li>26 m of arena width takes 43 cm of hand,</li><li>14 m of height takes 23 cm,</li><li>18 m of depth takes 30 cm.</li></ul>
+<p>Two small decisions made it feel much better:</p>
+<ol><li><strong>Clamp in place.</strong> When you drag past a wall, the target is clamped right away. Without that, the target keeps going "outside" the wall, and you have to pull your hand all the way back before the duck moves again.</li><li><strong>Forgive short tracking losses.</strong> If the hand vanishes while the fist is closed, the clutch survives for up to 0.75 s with no movement. This was 0.25 s at first. A recorded session on 10/24 showed four drops in wave 5 of 0.47 to 0.74 s, all with the fist still closed, so we raised it.</li></ol>
+<p>The right hand's cursor uses the same clutch with the same gain of 60. Let go, and the cursor stays where it is in the world.</p>
+<h3>Step 5: A spring, not a teleport</h3>
+<p>The clutch gives us a target. The duck doesn't jump to it. It is pulled toward it by a spring with damping, and its speed is capped:</p>
+<pre tabindex="0"><code>if (hasTarget)
+{
+    Vector3 toTarget = target - state.Position; // vector subtraction: where to go
+    velocity += toTarget * (p.Stiffness * dt); // spring: pull harder the farther away
+    velocity *= Mathf.Exp(-p.Damping * dt); // damping: frame-rate independent again
+}
+else
+{
+    velocity *= Mathf.Exp(-p.GlideDrag * dt); // no target: glide to a stop
+}
+velocity = Vector3.ClampMagnitude(velocity, p.MaxSpeed); // never faster than 25 m/s</code></pre>
+<p>The values are stiffness 10, damping 5 and a top speed of 25 m/s. A frame longer than 1/60 s is split into smaller steps, so a hitch doesn't fling the duck. The SPEED upgrade scales time for the spring (stiffness by s², the rest by s), so the duck gets faster but the 43 cm of hand still crosses the arena.</p>
+<h3>Step 6: Let go and the duck hovers</h3>
+<p>An open hand is not "no input". It means stay here. When the fist opens, the game sets a hover point a little ahead of the duck (where it would be in 0.15 s), and the same spring holds it there.</p>
+<pre tabindex="0"><code>if (_clutchWas &amp;&amp; !input.ClutchHeld)
+    _hoverAnchor = FlightBox.Clamp(hero + input.HeroVelocity * _p.HoverLead); // HoverLead = 0.15 s</code></pre>
+<p>The 0.15 s lead matters. Without it the duck stops so abruptly that it looks like it bounced back. We also tried letting the duck glide on an open hand. The numbers said it would drift about 31 m, longer than the arena, so we dropped it.</p>
+<h3>The pinch: the hardest gesture</h3>
+<p>Firing looks simple: thumb meets index. On real hands it was the gesture that took the most work.</p>
+<p>The fire pinch turns on at 0.8 (about 2.4 cm between thumb and index). Turning off is smarter than one fixed line:</p>
+<ul><li><strong>The release level follows the peak:</strong> the pinch ends when it opens 0.2 below the highest value it reached, which is about 1 cm of thumb travel.</li><li>But never below a floor of 0.75 (about 2.6 cm). A pointing hand rests its thumb at about 2.8 cm, so without the floor a relaxed hand could still count as pinching.</li><li><strong>A change only counts after 3 frames agree.</strong> In one recording (10/12), 3 of 5 pinches bounced open for 2 frames.</li></ul>
+<pre tabindex="0"><code>float level = _peak - p.RelativeRelease; // 0.2 below the peak...
+float floor = p.FireThreshold - p.ReleaseFloorMargin; // ...but never under 0.75
+if (floor &gt; level) level = floor;</code></pre>
+<p>There are two more gates. A pinch with the fist open is ignored and shows the hint GRIP, THEN PINCH. A pinch with the index still curled waits until the index is out. The second gate exists because the headset recordings of 10/11 found 8 false shots in 5 takes, all from the index uncurling out of a full fist and passing the thumb for a frame or two.</p>
+<figure><img src="../media/devlog/duckie-03.jpg" width="1048" height="584" loading="lazy" alt="A pinch without the grip gets a hint instead of silence. (Editor capture from 11/03, with the game&#x27;s old title.)"><figcaption>A pinch without the grip gets a hint instead of silence. (Editor capture from 11/03, with the game's old title.)</figcaption></figure>
+<h4>Example: the gun that went quiet</h4>
+<p class="meta">Device: Meta Quest 3 · Engine: Unity 6 · Language: C#</p>
+<p>In the first headset session of the shooter (10/21), the logs showed something I had felt but couldn't name. 16 of 119 pinches dipped open for a moment. The re-close fell inside a 0.1 s "no re-press" guard and was dropped, so the gun stayed silent for 0.8 to 6.2 s while I was clearly still pinching.</p>
+<p>The fix changed one rule: a re-close inside the guard now waits and fires when the guard ends, if the pinch is still closed. With hold-to-fire, a re-close is just the same hold continuing. In the next session (10/22) there were 0 dropped re-presses, and 51 of 53 pinches fired. The 2 misses were the Quest's own system gesture taking the pinch.</p>
+<figure class="demo" data-demo="pinch"><h3>Hold a pinch through a tracking dip</h3><div class="stage"></div><figcaption>Hold the button for a second or two. The tracker loses your pinch for a moment. Before the fix the gun stays silent until you let go. After it, firing resumes when the 0.1 s guard ends<small>Interactive re-creation. The 60 ms dip is chosen for the demo</small></figcaption></figure>
+<h3>What's tested and what isn't</h3>
+<ul><li><strong>Tested on the headset (by me):</strong> fist flight, hover, the cursor clutch and pinch fire, in sessions on 10/21 and 10/22 and many after. On 10/22 I rated fun 5/5 and fairness 5/5, and arm fatigue 4.5/5. You do feel it in the arm.</li><li>The thresholds in this post (0.7 / 0.45, the curl distances, the 0.75 s grace) come from headset recordings, with their dates given above.</li></ul>
+<h3>Conclusion</h3>
+<p>None of this is advanced math. It's subtraction, scaling, one <code>InverseLerp</code>, an exponential and two thresholds. What made the hands feel good was measuring real hands on the real device and changing the rules when the logs disagreed with what I felt.</p>
+<h4>Further reading</h4>
+<ul><li>Unity XR Hands package documentation (joint data and the hand-tracking subsystem)</li><li>The Nature of Code by Daniel Shiffman (vectors, forces and springs)</li><li>Freya Holmér's Math for Game Devs (interpolation and smoothing)</li></ul>
+</section>
+<section id="part-2">
+<p class="meta">Part 2</p>
+<h2>Three Games to Find One</h2>
+<p class="meta">In two weeks the project became a Quidditch match, then a ball duel, then went back to a shooter. The headset decided each time.</p>
+<p>The game started with one idea: a tiny hero you fly with one hand while the other hand aims and fires, seated, hands only. Then, in October, the project went through four different games. Three of them were thrown away. This post is about why, and about the one thing that survived all of them.</p>
+<p>The lesson is simple, and I had to learn it twice: a design that sounds better on paper is not better until you've played it on your face.</p>
+<figure class="demo" data-demo="versions"><h3>Step through the four games</h3><div class="stage"></div><figcaption>Three of the four were thrown away. The hands survived all of them<small>Interactive re-creation. The facts are from the session notes in this part</small></figcaption></figure>
+<h3>Version 1: The arena roguelite (10/07–10/13)</h3>
+<p>The first version had a caped hero flying around a little island or your desk, fighting swarms of critters, with upgrades between rounds.</p>
+<p>What worked from day one: flying with a fist and firing with a pinch felt clean and natural. What didn't: aiming. Pointing the right hand at things was hard and gave no control over depth. We tried an aim assist, and I found it too strong ("too easy"), so it was halved.</p>
+<p>Then I proposed the gun grip from <a href="#part-1">part 1</a>: three fingers drag a 3D cursor, the index is the trigger. The headset measured it cleanly on 10/08: grip 1.00 and trigger 0.00 while holding, grip 1.00 and trigger 1.00 while pulling. On 10/12 a full run with the cursor ended in a victory at 6:41.</p>
+<figure><img src="../media/devlog/duckie-04.jpg" width="1048" height="584" loading="lazy" alt="The old arena skin, placed on a table in MR. This look was later the base of the Quidditch branch. (Editor capture.)"><figcaption>The old arena skin, placed on a table in MR. This look was later the base of the Quidditch branch. (Editor capture.)</figcaption></figure>
+<h3>Version 2: Quidditch, 3v3 (10/14–10/18)</h3>
+<p>The thinking: the clutch flight is the strength of the game, and football only uses the ground, while Quidditch uses height too. Fighting over a ball felt more intuitive than swarm combat, and it was competitive without looking like war. I approved the spec.</p>
+<p>Three against three, three-minute matches, a six-team tournament with cards. The left fist flies. The right hand points and pinches to pass or shoot, holds for a power shot, pushes the palm to tackle, and claps for a special move.</p>
+<p>The headset (10/17): Quidditch itself felt good. But:</p>
+<ul><li>the clap and the palm push seemed not to work,</li><li>the aim was a single dot and hard to use,</li><li>a new player would not know what to do.</li></ul>
+<p>The headset (10/19): the logs were harsher than my memory. The first tournament round ended 0:8 in 92.5 seconds, with 70 control switches between my three players. Of the pushes the game recognised, 9 of 14 hit nobody.</p>
+<p>The deeper problem showed up in how the aim felt. To make passing work, the aim helped you onto the goal. In my own words then (translated from Korean): "when my aim snaps to the goal by itself, it feels like just clicking."</p>
+<h3>Version 3: The 1v1 ball duel (10/19–10/20)</h3>
+<p>The fix seemed obvious: fewer players, a bigger ball, and the cursor back. A one-on-one "x/y/z soccer" in the spirit of Pikachu Volleyball. Nobody holds the ball. A pinch hits the ball when it's in reach, otherwise you dash toward the cursor. First to 5 goals.</p>
+<p>Before the headset, a simulated player won the first round 95 % of the time. The numbers looked fine.</p>
+<p>The headset (10/20): "the ball physics and tempo weren't good. It just wasn't fun, and it was too hard." (translated). One line in the same verdict mattered more than all the rest: the cursor aim system had no problems.</p>
+<h3>What the three failures had in common</h3>
+<p>Looking back at the session notes, the pattern is clear:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Version</th><th scope="col">What felt good</th><th scope="col">What failed</th></tr></thead><tbody><tr><td>Roguelite</td><td>fist flight, pinch fire</td><td>aiming by pointing</td></tr><tr><td>Quidditch</td><td>the sport, the height</td><td>aim assist ("just clicking"), chaos, gestures that didn't register</td></tr><tr><td>Duel</td><td>the cursor</td><td>ball physics, tempo, difficulty</td></tr></tbody></table></div>
+<p>Every time, the hands were fine and the game around them was the problem. Since Quidditch, I felt the project had lost its goal.</p>
+<h3>Version 4: Back to the shooter (10/20–now)</h3>
+<p>So I went back to the original idea, with a strong reference this time: Sebastian Lague's Create a Game series (a top-down wave shooter, MIT licensed), ported to 3D and to hands. Its loop uses exactly the two gestures that had worked: move, and aim and fire.</p>
+<p>Before any code, I asked to talk it through first. We wrote down seven decisions:</p>
+<div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col">Decision</th></tr></thead><tbody><tr><td>H1</td><td>Free 3D flight with no height limit, for the hero and the enemies</td></tr><tr><td>H2</td><td>The original cursor: three-finger fist drags, pinch fires, a held pinch is automatic fire</td></tr><tr><td>H3</td><td>MR table view as the default</td></tr><tr><td>H4</td><td>A simple look</td></tr><tr><td>H5</td><td>About 5 waves in 5–7 minutes</td></tr><tr><td>H6</td><td>No clap, no extra gestures</td></tr><tr><td>H7</td><td>Lague's rules: enemies turn red, then lunge; a few hits end the run; RETRY</td></tr></tbody></table></div>
+<p>H1 is the one I'm proudest of. The AI suggested keeping everything on the floor with a limited height, which is safer and easier to balance. I overruled it: "I'll trust my instinct." Enemies that come at you from above and below are what makes this feel like a spatial game and not a flat game shown in a headset.</p>
+<p>H6 was the hardest cut. The clap was fun to talk about, but you have to stop flying and stop aiming to clap. A gesture that makes you stop playing is a bad gesture for a game.</p>
+<figure><img src="../media/devlog/duckie-05.jpg" width="1048" height="584" loading="lazy" alt="The shooter in late October, before the art pass: a capsule hero, the yellow cursor, a red enemy winding up and a laser warning band. (Editor capture.)"><figcaption>The shooter in late October, before the art pass: a capsule hero, the yellow cursor, a red enemy winding up and a laser warning band. (Editor capture.)</figcaption></figure>
+<p>The headset (10/21): the hands worked. 100 of 119 pinches fired, and the left hand was untracked only 5 % of the time. But there was no threat: one hit taken per run. That turned out to be a balance-simulation bug, and it's the story of <a href="#part-5">part 5</a>.</p>
+<p>The headset (10/22): after the fixes I rated it fun 5/5, fairness 5/5, tension in waves 2–4 3.5/5. Then I wrote the sentence that set the rule for the rest of the project (translated): "I really like the game as it is now. Keep it, add what it needs, refine it and finish it."</p>
+<figure><img src="../media/devlog/duckie-06.jpg" width="1048" height="584" loading="lazy" alt="The same game on 11/04, with the light look. (Editor capture.)"><figcaption>The same game on 11/04, with the light look. (Editor capture.)</figcaption></figure>
+<h3>What I'd tell myself on 10/14</h3>
+<ol><li><strong>Keep a list of what the headset proved.</strong> "Fist flight works" and "the cursor works" were facts. "Quidditch will be more intuitive" was a guess. I traded facts for guesses twice.</li><li><strong>Read the logs, not only your memory.</strong> I remembered the 10/19 session as "a bit chaotic". The log said 0:8 in 92 seconds.</li><li>A simulation can only tell you about the rules you gave it. The duel's 95 % win rate was real for a simulated player, not for a person.</li><li><strong>Cut gestures that stop the game.</strong> If a gesture needs the player to stop doing the main thing, it's a menu button, not a move.</li></ol>
+<p>The old games aren't lost. Quidditch and the duel each live on their own git branch. The cursor and the 3-frame pinch release came with us into the shooter.</p>
+</section>
+<section id="part-3">
+<p class="meta">Part 3</p>
+<h2>A Board That Floats</h2>
+<p class="meta">Where do you put a game in a room you have never seen? Placing the arena in mixed reality, and what passthrough won't let you do.</p>
+<p>In VR you build the room. In mixed reality the room is already there, and you don't know anything about it. It might be a desk at home, a kitchen table, an airplane seat or a classroom. The game has to find a good spot, keep it, and turn its menus toward a player whose head never stops moving.</p>
+<p>Laser Duckie's arena is a small neon box, about 0.85 m wide, floating in front of you. This post covers the vector math that places it, and the platform limits I ran into.</p>
+<figure><img src="../media/devlog/duckie-07.jpg" width="1048" height="584" loading="lazy" alt="The arena floats in front of the seat by default. (Editor capture with a simulated room.)"><figcaption>The arena floats in front of the seat by default. (Editor capture with a simulated room.)</figcaption></figure>
+<h3>Why it floats</h3>
+<p>At first the game had two views: an MR table and a full VR arena. On 11/04 I read the contest rules again. They want passthrough that has a purpose, seated play (they suggest something like an airplane-seat test), and content that uses real surfaces when there are some. So we made the game MR only and deleted the VR arena.</p>
+<p>That left a question: put the arena on a real table, or float it in the air? A table is the better MR moment, but you can't count on finding one. The answer was a hybrid:</p>
+<ul><li>By default the arena floats 0.40 m below your eyes and 0.55 m in front.</li><li>If the headset has found a table, a PUT ON TABLE button appears. Press it and the arena snaps onto the table.</li><li>RECENTER brings it back in front of you.</li></ul>
+<figure><img src="../media/devlog/duckie-08.jpg" width="1048" height="584" loading="lazy" alt="PUT ON TABLE only shows when a table is known and the arena isn&#x27;t already on it. (Editor capture.)"><figcaption>PUT ON TABLE only shows when a table is known and the arena isn't already on it. (Editor capture.)</figcaption></figure>
+<figure><img src="../media/devlog/duckie-09.jpg" width="1048" height="584" loading="lazy" alt="After the press. (Editor capture.)"><figcaption>After the press. (Editor capture.)</figcaption></figure>
+<p>We never place the arena on a table automatically. A table you didn't choose feels like the game took over your desk.</p>
+<h3>Concept 1: Facing someone, but only around the vertical axis</h3>
+<p>The menus have to turn toward the player. The classic trick is vector subtraction: target minus me = the direction from me to the target. Then build a rotation that looks along it.</p>
+<p>In a headset, though, using the full 3D direction is a mistake. If you look down at the arena, the panels would tilt back like a laptop lid. Panels should stay upright and only turn left and right, around the yaw axis.</p>
+<p>The fix is one line: flatten the direction by zeroing y, then take the angle with <code>Atan2</code>.</p>
+<pre tabindex="0"><code>// Turn the menu panels so they face the player from the arena (yaw only).
+Vector3 flat = new Vector3(arenaCentre.x - eye.x, 0f, arenaCentre.z - eye.z); // subtract, then flatten
+// If the arena is right under the eye, there's no direction: keep the last yaw.
+yawDeg = flat.magnitude &lt; MinBearing // MinBearing = 0.05 m
+    ? lastYawDeg
+    : Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg; // angle from +z, around y
+localRotation = Quaternion.Euler(0f, yawDeg, 0f);</code></pre>
+<p>Two details make it robust:</p>
+<ul><li><strong>The guard for a tiny vector.</strong> If the eye is right above the arena, <code>flat</code> is almost zero and its angle is noise. Keeping the last yaw avoids a panel that spins wildly.</li><li><strong>When to turn.</strong> The panels turn once, when you let go of the arena after moving it. They don't turn while your hands are dragging. A menu that swims while you move things around is hard to read.</li></ul>
+<h3>Concept 2: The average of angles isn't the average of numbers</h3>
+<p>RECENTER puts the arena in front of your head. "In front" means your head's yaw, and a head is never still: it glances, nods and drifts. We wanted a smoothed yaw over the last second.</p>
+<p>Averaging angles directly is a trap. The average of 350° and 10° is 180°, which is directly behind you. The real answer is 0°.</p>
+<p>The fix is to average directions, not numbers. Turn each angle into a unit vector (cos, sin), add them all up, and take the angle of the sum. That is a circular mean.</p>
+<figure class="demo" data-demo="angles"><h3>Turn two directions</h3><div class="stage"></div><figcaption>Drag either line, or use the sliders. The average of 350° and 10° as numbers is 180°. As directions it is 0°. Point them opposite ways and there is no answer<small>Interactive re-creation. The dashed line is the number average</small></figcaption></figure>
+<pre tabindex="0"><code>// Store each head sample as a direction on the circle, not as an angle.
+_sin[_next] = Mathf.Sin(yawDeg * Mathf.Deg2Rad);
+_cos[_next] = Mathf.Cos(yawDeg * Mathf.Deg2Rad);
+// ...later: sum the last second of samples
+float s = 0f, c = 0f; int n = 0;
+for (/* each sample younger than 1 s */) { s += _sin[i]; c += _cos[i]; n++; }
+if (n &lt; MinSamples) return false; // 12 samples at least
+float length = Mathf.Sqrt(s * s + c * c) / n; // 1 = all agree, 0 = all over the place
+if (length &lt; MinSteadiness) return false; // 0.9: about ±25° of spread
+yawDeg = Mathf.Atan2(s, c) * Mathf.Rad2Deg; // the mean direction</code></pre>
+<p>There's a bonus. The length of the averaged vector tells you how much the samples agree. If you were looking around, the arrows point everywhere, the sum is short, and we don't trust the result. We also skip frames where you look down more than 60°, because "forward" means little when you're looking at your lap.</p>
+<h3>Concept 3: A dead zone that stops the arena from walking</h3>
+<p>The first version of RECENTER had a funny bug. The RECENTER button sits about 9° to the left of the arena's axis. To press it, you look at it. So every press turned the arena 9° to the left, and pressing it three times walked the arena away.</p>
+<p>The fix is a dead zone: if your smoothed yaw is within 12° of the arena's current yaw, keep the arena's yaw.</p>
+<pre tabindex="0"><code>public const float FrontYawDeadZoneDeg = 12f;
+// Close enough to where the arena already faces? Then don't turn it.
+if (!hasHead || Mathf.Abs(Mathf.DeltaAngle(boardYawDeg, headYawDeg)) &lt; FrontYawDeadZoneDeg)
+    return boardYawDeg;</code></pre>
+<p><code>Mathf.DeltaAngle</code> matters here. It returns the shortest signed difference, so 355° and 5° are 10° apart, not 350°.</p>
+<figure><img src="../media/devlog/duckie-10.jpg" width="1048" height="584" loading="lazy" alt="RECENTER: the arena comes back in front, unless you&#x27;re already within 12° of its axis. (Editor capture.)"><figcaption>RECENTER: the arena comes back in front, unless you're already within 12° of its axis. (Editor capture.)</figcaption></figure>
+<h3>Concept 4: Moving it with two hands</h3>
+<p>You can also grab the arena with two pinches and move, turn and resize it, like a map on a touch screen, but in 3D.</p>
+<p>All three come from the two pinch points <code>a</code> and <code>b</code>:</p>
+<ul><li><strong>Move:</strong> the midpoint, <code>(a + b) * 0.5f</code>. The arena follows how far the midpoint moved.</li><li><strong>Turn:</strong> the heading of the line from <code>a</code> to <code>b</code> on the floor, <code>Atan2(-(b.z - a.z), b.x - a.x)</code>. The arena turns by the change in that heading, again with <code>DeltaAngle</code>.</li><li><strong>Scale:</strong> the width at the grab times <code>span / span0</code>, the current distance between the hands divided by the distance when the grab started. Only when both are at least 2 cm, to avoid dividing by almost nothing.</li></ul>
+<p>One safety rule stays no matter what: no part of the box may come within 0.25 m of your eyes. For a box, the distance from the eye to it is computed per axis in the box's own space, as <code>max(0, |p| - half)</code>. A move that would break the rule slides along the limit instead of stopping dead.</p>
+<h3>What passthrough won't let you do</h3>
+<p>Some lessons were about the platform, not about math:</p>
+<ol><li><strong>The app never sees the camera.</strong> Passthrough is a layer the Quest's runtime composes under your app. On 10/11 the background was black in the headset because one Quest feature was not enabled in the project settings. You can't fix passthrough by drawing something. You configure it.</li><li><strong>No black-and-white passthrough.</strong> For the tutorial (<a href="#part-4">part 4</a>) I wanted the room to go grey while time slows down. The OpenXR Meta package we use has no passthrough style API: no colour map and no monochrome. We darkened the room with a veil instead.</li><li><strong>No room, no table.</strong> The table and the walls come from the headset's Space Setup. In my 11/10 evening session, 9 room scans found 0 planes, so PUT ON TABLE was never offered and the portals stood at their fixed spots beside the arena. The likely cause: Space Setup hadn't been run in that room. Your game has to look right with no room data at all.</li><li><strong>Anchors can fail silently.</strong> Saving the arena's spatial anchor returned a platform error in every session in the logs. So the game no longer depends on it. Since 11/10, every launch floats the arena in front, and no saved place is restored.</li></ol>
+<figure><img src="../media/devlog/duckie-11.jpg" width="1048" height="584" loading="lazy" alt="When a wall is found within 1.5 m of the arena&#x27;s edge, enemies come out of a portal on it. (Editor capture with a simulated wall.)"><figcaption>When a wall is found within 1.5 m of the arena's edge, enemies come out of a portal on it. (Editor capture with a simulated wall.)</figcaption></figure>
+<figure><img src="../media/devlog/duckie-12.jpg" width="1048" height="584" loading="lazy" alt="No wall found: the portal stands beside the arena instead. On my headset this is the case I have seen. (Editor capture.)"><figcaption>No wall found: the portal stands beside the arena instead. On my headset this is the case I have seen. (Editor capture.)</figcaption></figure>
+<h4>Example: the portal that hid behind the HUD</h4>
+<p class="meta">Device: Meta Quest 3 · Engine: Unity 6 · Language: C#</p>
+<p>On 11/05 a portal stood right behind the status bar, so enemies seemed to come out of the HUD. The fix uses the same flattened bearing as the panels: no portal may sit within the HUD bar's bearings (plus 4°), and a fixed portal moves past the bar. A grab could also turn the arena up to 180°, which put the fixed portals behind me. They now centre on the arena's bearing from the eye, clamped to 25°, instead of on the arena's own rotation.</p>
+<h3>What's tested and what isn't</h3>
+<ul><li><strong>Tested on the headset (11/05):</strong> RECENTER and its dead zone, the two-hand grab, the floating default, the portals (the HUD overlap failed in the morning and passed the re-test that evening). I have never logged the arena landing on a real table, because no table has been found yet.</li><li><strong>Built, not yet tested on the headset:</strong> the "fit from a far seat" RECENTER, the launch sanity check, and the 11/10 change where every launch floats the arena in front and the panels turn toward it. They're installed, and their checklist items are still open.</li></ul>
+<h3>Conclusion</h3>
+<p>Placing things around a person comes down to a few ideas. Subtract to get a direction. Flatten it when only yaw matters. Average directions, not angles. Add a dead zone so small head movements don't move the world. And test with no room data, because sometimes you'll get none.</p>
+</section>
+<section id="part-4">
+<p class="meta">Part 4</p>
+<h2>Teaching With Ghost Hands</h2>
+<p class="meta">How do you teach a gesture nobody has made before, without a controller to point at and without a wall of text?</p>
+<p>With a controller, a tutorial can say "press A". With hands there is no A. The player has to make a shape they have never made: a three-finger fist with the index out, then a pinch. Text describing that shape is slow to read and easy to get wrong.</p>
+<p>So Laser Duckie shows the shape with a ghost hand: a see-through hand in front of you making the gesture, until you copy it. This post covers where that hand goes, how time slows down around it, and the trick we used when the platform couldn't do what I wanted.</p>
+<h3>The steps</h3>
+<p>The tutorial teaches the verbs from <a href="#part-1">part 1</a> one at a time, and each step only unlocks what it teaches:</p>
+<ol><li><strong>AIM:</strong> only the cursor. Lock onto 3 targets (0.6 s each).</li><li><strong>FIRE:</strong> add the pinch. Hit 2 targets.</li><li><strong>FLY:</strong> add flight. Reach a gate 10 m away and 3 m up.</li><li><strong>HOVER:</strong> open the hand and stay still for 1 s.</li><li><strong>DODGE:</strong> a brute winds up for 1.2 s and charges. Dodge it, then shoot it.</li><li><strong>DONE:</strong> a panel asks whether to PLAY wave one or go back to the MENU.</li></ol>
+<p>Aim comes before flying on purpose. Aiming is the new gesture, and flying is easier to learn once you already know where you're looking.</p>
+<figure><img src="../media/devlog/duckie-13.jpg" width="1048" height="584" loading="lazy" alt="The aim grip as a ghost: pearl-white glass with a cobalt rim and amber fingertips. (Editor capture, 11/09 version above the palm.)"><figcaption>The aim grip as a ghost: pearl-white glass with a cobalt rim and amber fingertips. (Editor capture, 11/09 version above the palm.)</figcaption></figure>
+<h3>The ghost hand itself</h3>
+<p>The first ghost hands came from a share-alike (CC BY-SA) model, and they didn't look right: the hand shapes were wrong and the thumb looked odd. I asked to use a hand from my own Unity Asset Store library instead, PolyOne's "Free VR Hands (Rigged)", which also has a simpler licence for a game and its trailer.</p>
+<p>The interesting part is how the poses are stored. Each gesture (open, fist, aim grip, grip and pinch, flat down, pause palm) is data: a bend angle and a side angle for every finger joint. Because it's data, it can be checked with forward kinematics, which means walking the joint chain from the wrist to the fingertip and computing where each tip ends up. The tests check that:</p>
+<ul><li>in the pinch pose, the thumb tip lands on the index tip (within 1 mm),</li><li>no joint bends more than 100°,</li><li>the left hand is an exact mirror of the right.</li></ul>
+<figure><img src="../media/devlog/duckie-14.jpg" width="1048" height="584" loading="lazy" alt="The open hand. The cut wrist faded out after it showed up as a grey disc facing the eye. (Editor capture.)"><figcaption>The open hand. The cut wrist faded out after it showed up as a grey disc facing the eye. (Editor capture.)</figcaption></figure>
+<h3>Concept 1: One spot in front of the head</h3>
+<p>The first version drew the ghost hand above your hand. On the headset (11/10) that was wrong: I had to look down at my hands, then up at the arena, then down again. I said the hints over my hands made me turn my head.</p>
+<p>The new rule: every lesson happens at one spot in front of your head, picked when the step starts and then fixed in the world for that step.</p>
+<pre tabindex="0"><code>public const float Ahead = 0.75f, Below = 0.10f, HandSide = 0.12f, TextAbove = 0.12f;
+public const float FingersUp = 50f, Inward = 25f;
+public static Pose At(Vector3 eye, Vector3 forward, Vector3 lastFlat)
+{
+    // Flatten the head's forward (same trick as the menu panels in part 3).
+    Vector3 flat = new Vector3(forward.x, 0f, forward.z);
+    if (flat.sqrMagnitude &lt; 1e-4f) flat = new Vector3(lastFlat.x, 0f, lastFlat.z); // looking straight down
+    if (flat.sqrMagnitude &lt; 1e-8f) flat = Vector3.forward;
+    flat.Normalize();
+    // Ahead along the floor direction, a little below the eye, facing away from the eye.
+    return new Pose(eye + flat * Ahead + Vector3.down * Below, Quaternion.LookRotation(flat, Vector3.up));
+}
+// Each hand sits to one side of the spot, turned so its back and fingers face the eye.
+public static Vector3 Hand(in Pose spot, bool left) =&gt;
+    spot.position + spot.rotation * Vector3.right * (left ? -HandSide : HandSide);</code></pre>
+<p>Notice <code>spot.rotation * Vector3.right</code>. This is "right" in the spot's own frame. Rotating a direction by a quaternion turns a local offset into a world offset, so the two hands sit to the sides of the spot whichever way you're facing.</p>
+<p>Why fix it in the world instead of following the head? Because a hand that moves with your head looks like a sticker on your visor. A fixed one looks like it is in the room.</p>
+<p>The numbers came from the headset. The first version was 0.5 m ahead and 0.15 m below. On 11/11 I found the ghost too close and seen edge-on, so it moved to 0.75 m and turned 50° fingers-up and 25° inward. A separate rule pushes any ghost point out to at least 0.25 m from the eye along the eye's ray, so a ghost never fills your view.</p>
+<h3>Concept 2: Slowing time, without slowing your hands</h3>
+<p>My second note from 11/10: the tutorial's tempo was too fast. While you're still studying the ghost, the target has moved and the brute is charging.</p>
+<p>Pausing completely felt wrong, because the world just freezes. What I wanted was a film-style slow motion: the world nearly stops while you copy the hand, then snaps back.</p>
+<pre tabindex="0"><code>public const float Slow = 0.15f, EaseSeconds = 0.3f, DimTo = 0.35f, VeilAlpha = 0.6f;
+public float Amount { get; private set; } // 0 = normal, 1 = full focus
+public float TimeScale =&gt; Mathf.Lerp(1f, Slow, Amount); // 1.0 -&gt; 0.15
+public float Dim =&gt; Mathf.Lerp(1f, DimTo, Amount); // arena brightness 1.0 -&gt; 0.35
+public float Veil =&gt; VeilAlpha * Amount; // room darkening 0 -&gt; 0.6
+public void Step(bool lessonOpen, float realDt)
+{
+    // Ease toward 1 while a lesson waits, back to 0 when it's copied. Takes 0.3 s of REAL time.
+    Amount = Mathf.MoveTowards(Amount, lessonOpen ? 1f : 0f, realDt / EaseSeconds);
+}</code></pre>
+<p>One value, <code>Amount</code>, drives three effects with <code>Lerp</code>: game speed, arena brightness and room darkness. They can never get out of sync.</p>
+<p>The important detail is which clock each thing uses:</p>
+<ul><li>The tutorial's game time is multiplied by <code>TimeScale</code>. Targets, enemies and the brute's charge slow down.</li><li>The focus effect itself, the ghost hand's animation and your hands use real, unscaled time. Your hand never lags behind you. Slowing the player's own body would feel like a broken frame rate.</li></ul>
+<pre tabindex="0"><code>float dt = Time.deltaTime * (_mode == ShooterMode.Tutorial ? _focus.TimeScale : 1f);</code></pre>
+<figure class="demo" data-demo="focus"><h3>Open a lesson</h3><div class="stage"></div><figcaption>The world drops to 0.15 of its speed over 0.3 s of real time. Your hand keeps its own speed<small>Interactive re-creation. When this was written the focus mode was built but not yet tested on the headset</small></figcaption></figure>
+<p>One edge case found in review: if you were already making the right shape when a step started (for example, your hand was already open for HOVER), the "first match" event never fired and the whole step stayed slow. <code>LessonOpen</code> now also checks whether the right gesture is already held.</p>
+<h3>Concept 3: When the platform can't, fake it honestly</h3>
+<p>I asked for the room to go black and white during a lesson, so the colourful ghost hand would stand out. In mixed reality the room is the passthrough camera, and as <a href="#part-3">part 3</a> explains, the app can't style it. There is no monochrome mode in the API we use.</p>
+<p>So we did the next best thing:</p>
+<ul><li><strong>A veil:</strong> a dark sphere, 1.5 m across, around the head camera, in Void Black at up to 60 % opacity. The room gets darker, not greyer.</li><li>The arena dims to 35 % brightness.</li><li>The ghost's rim pulses at 1.2 Hz, so it's the brightest moving thing in view.</li></ul>
+<p>It isn't what I asked for. It's the closest the platform allows, and the spec says so.</p>
+<h3>Concept 4: A sound for every small win</h3>
+<p>Each passed step plays a short chime. The last step keeps its own jingle. A chime takes almost no work, and it tells you "that was right" without making you read anything.</p>
+<h3>Things that came from earlier sessions</h3>
+<ul><li><strong>No auto start (11/03).</strong> On a first launch the tutorial used to start by itself 0.9 s after the arena was ready. On the headset that looked like PLAY pressing itself. Now nothing starts until you press, and the TUTORIAL button pulses instead.</li><li><strong>A press lock.</strong> No button accepts a press within 0.3 s of its panel appearing, so a pinch you were already holding can't click something you haven't seen.</li><li><strong>Say what to do after the dodge (11/10).</strong> The DODGE step shows DODGE THE CHARGE / THEN SHOOT IT, and after a dodge, DODGED / NOW SHOOT IT. Hint lines stay within 3 words and 20 characters.</li><li><strong>Ask, don't flow (11/11).</strong> A finished tutorial shows a panel with PLAY and MENU instead of rolling straight into wave one. Its buttons arm after 1 s.</li></ul>
+<figure><img src="../media/devlog/duckie-15.jpg" width="1048" height="584" loading="lazy" alt="The first-run guide card from 11/04: MOVE and PRESS, with one sentence under each. (Editor capture.)"><figcaption>The first-run guide card from 11/04: MOVE and PRESS, with one sentence under each. (Editor capture.)</figcaption></figure>
+<h3>What's tested and what isn't</h3>
+<p>Honest status, because this part changed the most in the last days:</p>
+<ul><li><strong>Played on the headset:</strong> the earlier tutorial with the ghost above the palm (11/10 evening). That session is where the "turn my head" and "too fast" notes came from. On 11/11 morning I gave feedback on the new lesson spot (too close, seen edge-on), which led to 0.75 m and the 50° turn.</li><li><strong>Built, not yet tested on the headset:</strong> the focus mode as a whole (0.15 time, veil, dimming), the chime per step, the DODGE hints and the tutorial-done panel. The checklist for them is written, and its answers aren't in yet.</li><li>The captures in this post are from the editor and show the older ghost placement. New captures of the lesson spot will follow.</li></ul>
+<h3>Conclusion</h3>
+<p>Teaching a gesture comes down to three things. Put the example where the eyes already are. Give people time by slowing the world, never their hands. And reward each small success right away. The math is the same as everywhere else in this series: flatten the forward, offset in local space, and <code>Lerp</code> everything from one value.</p>
+</section>
+<section id="part-5">
+<p class="meta">Part 5</p>
+<h2>Balancing With a Fake Player</h2>
+<p class="meta">I can play the game on the headset maybe once a day. A computer can play it a thousand times a minute, if it plays like me.</p>
+<p>Balancing a wave shooter means answering questions like "does wave 3 feel harder than wave 2?" and "does a decent player usually win?". You answer those by playing a lot. With a headset you can't play a lot: each session means putting it on, reading the logs, changing something and building a new APK.</p>
+<p>So Laser Duckie has a proxy player: a bot that plays the real game rules thousands of times in tests, without a headset. This post is about how it works, how it fooled us once, and how the device logs keep it honest.</p>
+<h3>Concept 1: The bot uses the same input as your hands</h3>
+<p>The most important design rule: the proxy doesn't get special access. It produces the same <code>ShooterInput</code> that the two tracked hands produce: a clutch on or off, a hand movement, a cursor movement, a pinch. Everything after that (flight, aim, bullets, enemies) is the real game code.</p>
+<pre tabindex="0"><code>// One step of the proxy: look at the world, then move both "hands".
+_clock += dt;
+if (m.Respawn) StartLeg(m, hero);
+See(m, hero); // where are the enemies, which one is red?
+SeeLasers(m); // is a laser warning? where's the way out?
+Fly(m, hero, dt, ref input); // left hand: clutch + hand movement
+Aim(m, hero, dt, ref input); // right hand: cursor + pinch
+return input;</code></pre>
+<p>What each hand does:</p>
+<ul><li><strong>Left hand (flight):</strong> wanders to random open points. It hovers for a set share of the time. When an enemy turns red within 4 m, it waits a human-like reaction time, then flies 8 m away and to the side. When a laser warns, it searches 10 directions in 0.25 m steps (up to 12 m) for a way out.</li><li><strong>Right hand (aim):</strong> picks the nearest enemy (fast darts first). It drags the cursor toward it plus an aim error, and holds the pinch while within 1 m.</li></ul>
+<p>The proxy is deterministic. Random numbers come from seeded streams, so the same test always plays the same game. That makes a failing test something you can reproduce.</p>
+<h3>Concept 2: Skill is a hit rate, not a label</h3>
+<p>"Easy player" and "good player" mean nothing to a computer. We describe skill with one number that the device logs also measure: bullet hit rate.</p>
+<p>The proxy turns a hit rate into an aim error using a small calibration table. A 40 % player aims with about 1.2 m of error, and a 50 % player with about 0.93 m. The error isn't new noise every frame: it drifts smoothly over about 0.25 s, the way a real hand wobbles.</p>
+<p>We test at four levels: 22 % (a struggling newcomer), 30 %, 40 % and 50 %. My own logged hit rate is 27–30 %. So the 30 % bot is close to me, not to an expert.</p>
+<h3>The day the fake player lied</h3>
+<p class="meta">Device: Meta Quest 3 · Engine: Unity 6 · Language: C#</p>
+<p>The first headset session of the shooter (10/21) had a strange result. I played two runs and took one hit in each. In waves 1–4, 0 hits in 224 seconds. Of 191 enemy wind-ups, 127 were cancelled, 10 committed to a lunge and 1 landed.</p>
+<p>The simulated runs before that session had looked dangerous. Why the difference?</p>
+<p>The logs had the answer. The proxy flew at 3.9 m/s. I flew at 10.2 and 11.1 m/s. With the clutch's gain of 60 (<a href="#part-1">part 1</a>), a person moving their fist across a desk crosses the arena in moments, and enemies at 4–7.5 m/s just couldn't catch me. Our bot was three times slower than the human it was supposed to imitate, so every balance number was calibrated for a game nobody plays.</p>
+<figure class="demo" data-demo="bot"><h3>Race the bot before and after calibration</h3><div class="stage"></div><figcaption>Before, the simulated player flew at 3.9 m/s and even some enemies were faster. After, it cruises at about 9.5 m/s, close to my 10.2 and 11.1<small>Interactive re-creation. Everyone crosses the same 26 m at a constant speed</small></figcaption></figure>
+<p>The fix wasn't to tune the game. It was to tune the bot to the device, then write that down as a test:</p>
+<pre tabindex="0"><code>// Replays the 10/21 build's rules and checks the proxy plays like the person did.
+Assert.GreaterOrEqual(speed, 8.5f, "the proxy cruises near the device's 10.2-11.1 m/s");
+Assert.That(hover, Is.InRange(0.03f, 0.08f), "the proxy hovers about as much as the device (4-5 %)");
+Assert.GreaterOrEqual(cancelShare, 0.5f, "most wind-ups cancel, as on the device");
+Assert.LessOrEqual(commitShare, 0.12f, "few wind-ups commit, as on the device");
+Assert.LessOrEqual(perMinute, 0.6f, "about as few hits taken as on the device");</code></pre>
+<p>After the fix the proxy flies legs of at least 10 m and cruises at about 9.5 m/s, and it reproduces the device's wind-ups: about 63 % cancelled and 6 % committed. Only then did we change the game: enemy speeds, and a wave structure with real pressure.</p>
+<p>There's a second calibration test from a longer session on 10/24. I won that run in 278.9 s with 2 hits. That test checks how many enemies are alive per wave, how long they live and how many wind-ups happen, against what my logs showed. Its rule says: these fitted numbers are test data, not tuning knobs. No later change may edit them to make another test pass.</p>
+<h3>Concept 3: Logs in, tests out</h3>
+<p>The loop looks like this after each headset session:</p>
+<ol><li>Pull the game's logs over USB: a JSON line per run event (<code>shooter_log.jsonl</code>), a gesture log, and a performance log.</li><li>A small Python script prints a report: hits by wave, the death wave, fire holds, frame hitches, and "pressure by wave" (time with no enemy alive, time with a red enemy in range, mean alive, wind-ups per minute).</li><li>Those columns become arrays in the calibration tests.</li></ol>
+<h3>Concept 4: Prove fairness, don't just hope</h3>
+<p>In round 2 (10/22) I asked for lasers to dodge: beams and sheets that warn in blue for 1.2 s, then fire red for 0.45 s. A laser you can't escape isn't hard, it's unfair. So instead of play-testing until it felt OK, the tests prove an escape exists:</p>
+<ul><li>For every possible laser placement, a duck that starts moving 0.4 s into the warning at 8 m/s must have a way out.</li><li>That's 570,969 placements. None leave no way out. The longest escape is 3.7 m of the 6.4 m available, and 4.8 m when a red enemy is next to you.</li></ul>
+<p>The proof has a stated limit, and I want to repeat it here: moving enemies aren't part of the proof. For those, we measured whole proxy runs. A hit came in 22 % of laser spans, against 25 % of spans with no laser. That's evidence, not a proof.</p>
+<p>On 11/10, after a session where wave 3 had only 3 lasers, I asked for them 40 % more often. Every laser interval is divided by 1.4. The shortest gap is now 3.21 s, still longer than one laser's 1.85 s life, so they never stack.</p>
+<h3>Concept 5: When a test fails, it might be the report</h3>
+<p>The balance tests are written as bars: "a 40 % player wins most runs, in 4.5 to 6.5 minutes", "each wave is a step up from the last", "the final boss fight lasts at least 55 seconds".</p>
+<p>Over the last two weeks, some of my own changes moved the game past those bars: a faster starting gun, a longer boss fight, more lasers. Each time I had a choice: retune until the bars pass, or keep what I felt on the headset. I kept the change and left the bars failing, on purpose. Right now 7 balance bars fail, and each one is written up in the spec of the change that moved it.</p>
+<p>That sounds wrong, but it's the honest version. A passing bar means "the bot agrees". A failing bar means "here's exactly how far the game moved from the model". After one evening spent on ten simulation sweeps (10/25), my rule became: one short simulation run, then the headset decides.</p>
+<figure><img src="../media/devlog/duckie-16.jpg" width="1048" height="584" loading="lazy" alt="Wave 4: the wave that teaches the BRUTE and the laser sheet. (Editor capture.)"><figcaption>Wave 4: the wave that teaches the BRUTE and the laser sheet. (Editor capture.)</figcaption></figure>
+<h3>What's tested and what isn't</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">Played on the headset</th><th scope="col">What it showed</th></tr></thead><tbody><tr><td>10/21</td><td>two PLAY runs (157 s; 404 s, score 3,715)</td><td>no threat; the proxy was too slow</td></tr><tr><td>10/22</td><td>after the fixes</td><td>fun 5/5, fairness 5/5, tension in waves 2–4 3.5/5</td></tr><tr><td>10/24</td><td>a won run in 278.9 s, rank A, 4,310 points</td><td>the second calibration</td></tr><tr><td>11/10</td><td>a PLAY run to wave 3 (170 s, 3 lasers, none hit me)</td><td>led to lasers ×1.4</td></tr></tbody></table></div>
+<p>Everything else in this post is simulated: the bars, the proofs, the hit-rate levels. The ×1.4 lasers have been built and simulated and haven't been played yet.</p>
+<h3>Conclusion</h3>
+<p>A simulated player is a superpower, as long as it plays like a person. Give it the same inputs your hands give the game. Describe skill with numbers your logs can measure. Pin the bot to real device sessions with tests nobody may tune. Prove what can be proved (every laser can be dodged), measure the rest, and let a failing bar be a report rather than an order.</p>
+</section>
+<section id="part-6">
+<p class="meta">Part 6</p>
+<h2>Choose With Your Eyes</h2>
+<p class="meta">Screenshots lie about MR. Choosing the look, the hero and the sound by switching them live on the headset.</p>
+<p>A screenshot of an MR game is taken against a fake room on a flat monitor. In the headset the same frame sits over your real desk, with real light behind it, at arm's length. Glows that look great in the editor wash out over passthrough, and a hit effect that looks crisp in a still frame can feel like lag in motion.</p>
+<p>So for the last two weeks, every visual decision went through one rule: build the options side by side, switch between them live in the headset, and pick with your eyes.</p>
+<h3>Concept 1: A/B inside one build</h3>
+<p>The first comparison (POLISH A/B, 11/05) settled the method: not two APKs, one switch. If you install build A, play, then install build B, you're comparing a memory with a feeling. With a switch on the pause panel you can play half a run in A, flip, and finish it in B.</p>
+<figure><div class="two"><img src="../media/devlog/duckie-17.jpg" width="546" height="302" loading="lazy" alt="POLISH A and B: the same hit, two treatments. (Editor captures.)"><img src="../media/devlog/duckie-18.jpg" width="544" height="302" loading="lazy" alt="POLISH A and B: the same hit, two treatments. (Editor captures.) (2)"></div><figcaption>POLISH A and B: the same hit, two treatments. (Editor captures.)</figcaption></figure>
+<p>Two Quest constraints shaped what B could be:</p>
+<ul><li><strong>No full-screen bloom.</strong> A bloom pass costs a full-screen pass every frame on a mobile GPU. The hit glow is a fake additive halo drawn only where it's needed.</li><li><strong>Hit-stop, carefully.</strong> B freezes the action for 40 ms per kill, at most once every 0.25 s. The spec listed the risk up front: a hit-stop can feel like lag.</li></ul>
+<h3>Concept 2: LOOK LAB, every option on one page</h3>
+<p>On 11/06 I asked for a developer page where I could pick every look we had ever made and compare them on the headset. LOOK LAB became a page with one row per axis: UI, effects, art, map, polish, enemy, laser, hero, weapon, hit, death, and later duck skin. Each row is <code>&lt; value &gt;</code> and changes live.</p>
+<figure><img src="../media/devlog/duckie-19.jpg" width="1048" height="584" loading="lazy" alt="The dev LOOKS page. Release builds don&#x27;t have it. (Editor capture.)"><figcaption>The dev LOOKS page. Release builds don't have it. (Editor capture.)</figcaption></figure>
+<p>Two engineering details made it useful instead of chaotic:</p>
+<ol><li><strong>Every switch is logged.</strong> Each change writes a line like <code>ENEMY look=TOON</code> to the performance log, with a timestamp. After a session, the log can be cut into windows: "these 40 seconds were TOON", so frame times and hit rates can be compared per look.</li><li><strong>Release builds strip what they don't show.</strong> What to remove is computed from each axis's release choice. A release APK doesn't ship, or warm up, a shader it never uses. After the duck arrived, that removes 45 references from the release build.</li></ol>
+<h3>What my eyes decided</h3>
+<p>From sessions on 11/06 and 11/07, quoting my notes (translated):</p>
+<ul><li><strong>Hit effect:</strong> the hologram glitch "feels like lag, not a hit". The earlier glow felt good. Then on 11/08, "mix the hologram and the flash, I like both". That became HIT MIX: the white flash with the hologram drawn over it, and the hologram's sideways glitch cut in half, because the full glitch was the part that read as lag.</li><li><strong>Release set:</strong> POLISH B, ENEMY TOON, LASER VOLUME, DEATH DISSOLVE.</li><li><strong>The laser sight:</strong> the volumetric laser was additive light only, and over a bright room it lost its "on target" cue. It got a solid core back: yellow at rest, white on a target.</li></ul>
+<figure><div class="two"><img src="../media/devlog/duckie-20.jpg" width="546" height="302" loading="lazy" alt="FLASH, HOLOGRAM and MIX on a toon enemy. On toon, white plus additive light stays white, so under MIX the flash stops at 65 % of the way to white and the hologram&#x27;s lines can show. (Editor captures.)"><img src="../media/devlog/duckie-21.jpg" width="544" height="302" loading="lazy" alt="FLASH, HOLOGRAM and MIX on a toon enemy. On toon, white plus additive light stays white, so under MIX the flash stops at 65 % of the way to white and the hologram&#x27;s lines can show. (Editor captures.) (2)"><img src="../media/devlog/duckie-22.jpg" width="544" height="300" loading="lazy" alt="FLASH, HOLOGRAM and MIX on a toon enemy. On toon, white plus additive light stays white, so under MIX the flash stops at 65 % of the way to white and the hologram&#x27;s lines can show. (Editor captures.) (3)"></div><figcaption>FLASH, HOLOGRAM and MIX on a toon enemy. On toon, white plus additive light stays white, so under MIX the flash stops at 65 % of the way to white and the hologram's lines can show. (Editor captures.)</figcaption></figure>
+<p>That last caption is a small colour-math lesson. Additive blending can't brighten white. If the base is already (1, 1, 1), adding the hologram's light changes nothing on screen. We tried stopping the flash at 75 %, and the lines showed on one face only. At 65 % they showed everywhere.</p>
+<h3>The duck</h3>
+<p>The hero used to be an abstract flyer with a gun. On 11/08 it became a rubber duck, and the game became Laser Duckie: a bath toy invading a dark neon laser arena. The contrast is the joke, and it's the hook.</p>
+<figure><img src="../media/devlog/duckie-23.jpg" width="1048" height="584" loading="lazy" alt="The laser sight leaves from the tip of the beak. (Editor capture.)"><figcaption>The laser sight leaves from the tip of the beak. (Editor capture.)</figcaption></figure>
+<h3>Concept 3: The muzzle is the beak</h3>
+<p>A duck has no gun, so the beak is the muzzle. That raises a geometry problem: bullets and the laser sight must start exactly at the drawn beak tip, whichever way the duck aims, banks or climbs.</p>
+<p>The solution is to define the duck around its aim, not the other way around:</p>
+<figure class="demo" data-demo="beak"><h3>Aim and bank the duck</h3><div class="stage"></div><figcaption>Aiming moves the beak tip on a circle around the pivot. Banking turns the body and leaves the tip where it is<small>Interactive re-creation. Distances are the game's, the drawing is simplified</small></figcaption></figure>
+<pre tabindex="0"><code>// The aim runs from a pivot a little above the hero's centre,
+// and the muzzle is the beak tip, a fixed distance along the aim.
+public static Vector3 Pivot(Vector3 hero) =&gt; hero + Vector3.up * BeakLift; // 0.29 m up
+public static Vector3 Tip(Vector3 hero, Vector3 aim) =&gt; Pivot(hero) + aim * BeakReach; // 0.8 m along</code></pre>
+<p>This is scalar multiplication and addition. The banking needs one idea: the duck's bank is a roll around the aim direction itself. Rotating around an axis doesn't move points on that axis, and the beak tip is on the axis. So the duck can lean into turns as much as it likes, and the muzzle never moves.</p>
+<p>The tests check it: 23,750 beak positions with none inside a block, and the sight starting within 3 cm of the drawn tip.</p>
+<p>Upgrades show in the beam itself: RAPID makes the bolt throb (6.5 to 14 Hz), HEAVY makes it wider and brighter, PIERCE lengthens its trail, and BIG MAG adds a ring of soap bubbles around the beak.</p>
+<figure><img src="../media/devlog/duckie-24.jpg" width="1048" height="584" loading="lazy" alt="BIG MAG level 2: a ring of bubbles around the beak, seen from the seat. (Editor capture.)"><figcaption>BIG MAG level 2: a ring of bubbles around the beak, seen from the seat. (Editor capture.)</figcaption></figure>
+<h4>Four skins</h4>
+<p>The first duck was too glossy and looked a bit awkward. Rather than argue about one shader, we made three more and put them on the LOOKS page: GLOSS, TOON, STYLIZED and MATTE.</p>
+<figure><div class="two"><img src="../media/devlog/duckie-25.jpg" width="546" height="300" loading="lazy" alt="GLOSS, TOON, STYLIZED, MATTE from the seat. (Editor captures.)"><img src="../media/devlog/duckie-26.jpg" width="544" height="300" loading="lazy" alt="GLOSS, TOON, STYLIZED, MATTE from the seat. (Editor captures.) (2)"><img src="../media/devlog/duckie-27.jpg" width="546" height="302" loading="lazy" alt="GLOSS, TOON, STYLIZED, MATTE from the seat. (Editor captures.) (3)"><img src="../media/devlog/duckie-28.jpg" width="544" height="302" loading="lazy" alt="GLOSS, TOON, STYLIZED, MATTE from the seat. (Editor captures.) (4)"></div><figcaption>GLOSS, TOON, STYLIZED, MATTE from the seat. (Editor captures.)</figcaption></figure>
+<p>I picked MATTE on 11/09: the calmest of the four, with a broad soft sheen and no hot spot. To be honest, no headset session confirming that pick has been logged yet, which breaks this post's own rule. It's on the checklist.</p>
+<h3>Concept 4: Sound has a mix, and a duck needs manners</h3>
+<p>Sound got the same treatment as the visuals: a dev SOUND LAB page with volume, pitch, randomness, voices, gap and end time per sound, plus scenes (FIGHT, SWARM, HIVE) that loop while you listen. A few mixing ideas worth knowing:</p>
+<ul><li><strong>Round robin.</strong> The gun alternates between three recordings, so automatic fire doesn't sound like a machine.</li><li><strong>Ducking.</strong> When something important plays, the music dips 6 dB and the other effects dip 4 dB, then come back.</li><li><strong>A limiter at the end.</strong> Many hits at once can't clip: the master never goes above −1 dBFS.</li><li>A 90 Hz high-pass before the limiter, so low rumble doesn't use up headroom on small headset speakers.</li></ul>
+<p>Then the quack. A duck that quacks is charming. A duck that quacks on every kill is unbearable. The quack is a small rule system:</p>
+<pre tabindex="0"><code>public const float MinGap = 8f, IdleMin = 12f, IdleMax = 18f, PitchRange = 0.08f;
+bool muted = cards || input.Phase != ShooterPhase.Fight || input.LaserWarning || _bannerLeft &gt; 0f;
+// What wants to quack? A pick, a dodged lunge, a streak or a wave start.
+QuackCause cause = input.Pick ? QuackCause.Pick
+    : input.Dodge ? QuackCause.Dodge
+    : input.Streak ? QuackCause.Streak
+    : input.WaveStart ? QuackCause.WaveStart
+    : QuackCause.None;
+// ...if muted, it waits up to 1.5 s; if it's been quiet 12-18 s, the duck quacks anyway...
+if (cause == QuackCause.None || _sinceQuack &lt; MinGap) return QuackCause.None; // never twice in 8 s</code></pre>
+<p>The order of the checks is the design. Events rank by how much they matter. A laser warning silences the duck, because that's when you need your ears. A blocked quack can wait a moment, and then it's dropped. And every quack's pitch varies by ±8 % so it never sounds copy-pasted.</p>
+<p>The 11/10 logs counted 17 quacks in 5 minutes, about every 9–11 s during kill streaks. Whether that's charming or too much is a headset question that's still open.</p>
+<h3>What's tested and what isn't</h3>
+<ul><li><strong>Played on the headset:</strong> POLISH B (11/06; it held 72 Hz). The hit judgements that led to MIX (11/06–11/07). Builds containing the duck and the sound mix were played on 11/10, but that session's checklist wasn't answered.</li><li><strong>Built, not yet judged on the headset:</strong> HIT MIX itself, the duck's skins and the beam upgrades, the SOUND LAB mix, the quack timing.</li></ul>
+<h3>Conclusion</h3>
+<p>The math in this part is small: a pivot plus a scaled direction, a roll that leaves its own axis alone, the reason additive light can't brighten white, and a mute-and-gap rule system. The method is the bigger lesson. In MR, the headset is the only real preview. Build options as switches, log every switch, strip unused options from the release, and let your eyes and ears make the call.</p>
+<p>That's the end of the series. Thanks for reading. If you build hand-tracked games, I'd love to hear which of these problems you've run into.</p>
+<h4>Further reading</h4>
+<ul><li>Sebastian Lague, Create a Game (the series this game ports, MIT)</li><li>Oleg Frolov, Essential Math for Spatial Computing (the model for this devlog's format)</li><li>Meta's documentation on Passthrough and Scene for Quest</li></ul>
+</section>
+</article>
+</main>
+</body>
+</html>

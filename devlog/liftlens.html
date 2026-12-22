@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My glasses redraw the whole screen. Every click., Hyun Ha</title>
+<meta name="description" content="What four days building a workout HUD taught Hyun Ha about designing for a display with exactly one event.">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/site.css">
+<script type="module" src="../js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#part-1">Skip to part 1</a>
+<header class="top">
+  <a href="../new.html">Hyun Ha</a>
+  <nav aria-label="Main"><a href="../new.html#work">Work</a><a href="../new.html#devlogs">Devlogs</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+</header>
+<main class="log">
+<nav aria-label="Parts"><a href="../new.html#liftlens">Back to the project</a><ol><li><a href="#part-1"><span>1</span>The bug that wasn't a bug</a></li><li><a href="#part-2"><span>2</span>So I read the binary</a></li><li><a href="#part-3"><span>3</span>Three design rules</a></li><li><a href="#part-4"><span>4</span>The phone owns the truth</a></li><li><a href="#part-5"><span>5</span>How I built it</a></li></ol></nav>
+<article>
+<h1>My glasses redraw the whole screen. Every click.</h1>
+<p class="when">Written 2026</p>
+<p>What four days building a workout HUD taught me about designing for a display with exactly one event. LiftLens Mini is a hands-free set, rep and rest tracker for Meta Ray-Ban Display.</p><section id="part-1">
+<p class="meta">Part 1</p>
+<h2>The bug that wasn't a bug</h2>
+<p>I pressed +5 lb. The cursor jumped back to −5.</p>
+<p>Raising the bar 20 lb took <strong>four cursor moves</strong>. Every <code>sendContent</code> replaces the whole screen, and the glasses treat it as a new one: cursor back on the first button.</p>
+<figure class="demo" data-demo="cursor"><h3>Raise the bar 20 lb</h3><div class="stage"></div><figcaption>Change the button order and try again. With a fixed order the cursor goes back to −5 lb after every press. With the last pressed button first, it is already on +5 lb<small>Interactive re-creation. The two buttons stand in for a swipe and a press on the glasses</small></figcaption></figure>
+</section>
+<section id="part-2">
+<p class="meta">Part 2</p>
+<h2>So I read the binary</h2>
+<p>The SDK is a preview. The docs didn't say what apps can see. We pulled the display module out of the built APK and listed what it actually exposes.</p>
+<dl class="facts"><div><dt>7</dt><dd>views to draw with</dd></div><div><dt>1</dt><dd>event an app receives</dd></div></dl>
+<p>The views are <code>flexBox</code>, <code>text</code>, <code>button</code>, <code>buttonGroup</code>, <code>icon</code>, <code>image</code> and <code>video</code>. The event is <code>onClick</code>. This was Meta Wearables DAT 0.9.0.</p>
+<p>No focus control. No scroll. No gestures. <strong>Every rule after this comes from that one fact.</strong></p>
+</section>
+<section id="part-3">
+<p class="meta">Part 3</p>
+<h2>Three design rules</h2>
+<h3>Rule 1: The next action is always the first button</h3>
+<p>If the cursor always lands on the first button, put the thing you do next there.</p>
+<figure><img src="../media/liftlens/prodhud.jpg" width="720" height="964" loading="lazy" style="max-width:420px" alt="Production HUD card seen through the glasses"><figcaption>Production HUD, the film-set activity. A full take is Next cue three times, Roll, Cut and Next take: 0 cursor moves</figcaption></figure>
+<h3>Rule 2: Whatever you pressed last goes first</h3>
+<p>For every ± control, the app remembers the direction and redraws that button in the first slot, so the cursor lands back on it. Same direction: 0 moves. New direction: 1 move.</p>
+<p>It redraws even at the limit, so the cursor never jumps when the value can't change. Weight, reps, rest goal and history paging all work this way.</p>
+<h3>Rule 3: A screen that ticks gets exactly one button</h3>
+<p>The rest stopwatch redraws every second, so the cursor resets every second. <strong>A second button could never be reached.</strong></p>
+<figure class="demo" data-demo="tick"><h3>Try to start the next set</h3><div class="stage"></div><figcaption>With two buttons, swipe to Start set and press it before the next second redraws the screen. With one button there is nothing to reach for<small>Interactive re-creation. The clock redraws once a second, like the rest screen</small></figcaption></figure>
+<p>I turned down a slower 5-second refresh. The rest-goal controls moved to their own screen that doesn't tick. Also: max 3 buttons per row, 2 rows.</p>
+</section>
+<section id="part-4">
+<p class="meta">Part 4</p>
+<h2>The phone owns the truth</h2>
+<p>The glasses are a mirror.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Layer</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Phone screens</td><td>Show values, send taps back. Follow whichever activity is active</td></tr><tr><td>Glasses renderer</td><td>Draws every glasses screen and knows which one is showing, so a phone edit redraws the right one</td></tr><tr><td>Context Engine</td><td>Rules, state and timers for both activities. Knows nothing about phones or glasses</td></tr><tr><td>History file</td><td>Backed up before every format change. Never overwrites a file it couldn't read</td></tr></tbody></table></div><p class="cap">Actions go down, state comes back up, and one snapshot goes to the file</p>
+<p>A workout tracker and a film-set HUD share one engine. Built on Meta's sample, with zero new dependencies, in Kotlin and Jetpack Compose.</p>
+</section>
+<section id="part-5">
+<p class="meta">Part 5</p>
+<h2>How I built it</h2>
+<p>Pair-programming with Claude, run like a code review.</p>
+<ol><li><strong>Claude:</strong> reads the current code and git log</li><li><strong>Claude:</strong> writes the plan, in Korean. Open decisions are listed separately, each with a recommendation</li><li><strong>Me:</strong> approve, reject, or redirect</li><li><strong>Claude:</strong> implements and verifies off-device, with the exact Kotlin compiler and 84 simulated state cases</li><li><strong>Me:</strong> build and test on the real glasses</li><li><strong>Me:</strong> commit</li></ol>
+<p><strong>The habit that mattered most:</strong> never guess what the device can do. Check the binary, then design for it.</p>
+<dl class="facts"><div><dt>4</dt><dd>working days</dd></div><div><dt>27</dt><dd>git commits</dd></div><div><dt>2</dt><dd>activities, one engine</dd></div><div><dt>0</dt><dd>new dependencies</dd></div></dl>
+</section>
+</article>
+</main>
+</body>
+</html>
