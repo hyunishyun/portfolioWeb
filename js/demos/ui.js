@@ -74,6 +74,9 @@ export function surface(ratio, label, draw) {
   return { el: c, redraw };
 }
 
+// The visitor's choice in the header. Motion that starts by itself checks it.
+export const motion = { paused: false };
+
 // Calls step(dt) each frame, only while the element is on screen. dt is capped after a pause.
 export function whileVisible(el, step) {
   let last = 0, id = 0;
@@ -83,10 +86,10 @@ export function whileVisible(el, step) {
     step(dt, ms / 1000);
     id = requestAnimationFrame(loop);
   };
-  new IntersectionObserver(([e]) => {
+  new IntersectionObserver((entries) => {
     cancelAnimationFrame(id);
     last = 0;
-    if (e.isIntersecting) id = requestAnimationFrame(loop);
+    if (entries.at(-1).isIntersecting) id = requestAnimationFrame(loop);
   }).observe(el);
 }
 

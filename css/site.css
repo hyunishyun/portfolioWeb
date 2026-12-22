@@ -28,7 +28,8 @@ strong { font-weight: 500; color: var(--text); }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 24px var(--pad); font-size: 15px; }
 .top a { text-decoration: none; }
 .top nav { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--muted); }
-.top nav a:hover { color: var(--text); }
+.top nav a:hover, .top nav button:hover { color: var(--text); }
+.top nav button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* first screen */
 .hero { min-height: min(calc(100vh - 72px), 860px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; padding: 24px var(--pad) 72px; align-items: center; align-content: center; }

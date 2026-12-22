@@ -1,6 +1,6 @@
 import { HERO_FPS } from '../logic/data.js';
 import { poseAt } from '../logic/hand-motion.js';
-import { COLOR, drawHand, reducedMotion, surface, whileVisible } from './ui.js';
+import { COLOR, drawHand, motion, reducedMotion, surface, whileVisible } from './ui.js';
 
 // Both hands share one clock; each shows only the frames its rate would deliver.
 export function mount(el) {
@@ -15,6 +15,7 @@ export function mount(el) {
   });
   if (reducedMotion) return;
   whileVisible(el, (_, now) => {
+    if (motion.paused) return;
     for (const s of sides) {
       const n = Math.floor(now * s.fps);
       if (n !== s.n) { s.n = n; s.t = n / s.fps; s.redraw(); }

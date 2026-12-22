@@ -1,4 +1,4 @@
-import { choice, h, readout } from './ui.js';
+import { choice, h, motion, readout } from './ui.js';
 
 // The screen redraws once a second, and each redraw puts the cursor back on the first button.
 export function mount(el) {
@@ -18,8 +18,8 @@ export function mount(el) {
   el.append(pick.el, h('div', { className: 'hud' }, time, h('span', {}, 'Goal 1:30, next: set 3 of 4'), row), h('div', { className: 'bar' }, next, press), out.el);
   pick.start();
   let id = 0;
-  new IntersectionObserver(([e]) => {
+  new IntersectionObserver((entries) => {
     clearInterval(id);
-    if (e.isIntersecting) id = setInterval(() => { seconds = (seconds + 1) % 600; if (at) { at = 0; resets++; } paint(); }, 1000);
+    if (entries.at(-1).isIntersecting) id = setInterval(() => { if (motion.paused) return; seconds = (seconds + 1) % 600; if (at) { at = 0; resets++; } paint(); }, 1000);
   }).observe(el);
 }
