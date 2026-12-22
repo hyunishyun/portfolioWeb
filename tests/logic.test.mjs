@@ -9,6 +9,7 @@ import { newPad, movesTo, press } from '../js/logic/cursor.js';
 import { hudPixel } from '../js/logic/hud.js';
 import { stepFocus, timeScale } from '../js/logic/focus.js';
 import { makeLights } from '../js/logic/lights.js';
+import { duneHeight, bikePitch, viewPitch, MAX_SLOPE } from '../js/logic/horizon.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
 
 const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
@@ -118,4 +119,15 @@ test('soap comes off once', () => {
   ok(once > 0 && once < 1);
   equal(cleaned(wipe(p, 0.5, 0.5, 0.2)), once);
   equal(cleaned(wipe(p, 0.5, 0.5, 2)), 1);
+});
+
+test('the view ignores the tilt of the bike unless it is locked to it', () => {
+  const xs = Array.from({ length: 400 }, (_, i) => i / 4);
+  const tilts = xs.map(bikePitch);
+  ok(Math.max(...tilts) > 10 && Math.min(...tilts) < -10);
+  ok(tilts.every((d) => Math.abs(d) <= MAX_SLOPE));
+  ok(tilts.every((d) => viewPitch(d, false) === 0));
+  ok(tilts.every((d) => viewPitch(d, true) === d));
+  const uphill = xs.find((x) => duneHeight(x + 0.1) > duneHeight(x) + 0.01);
+  ok(bikePitch(uphill) > 0);
 });

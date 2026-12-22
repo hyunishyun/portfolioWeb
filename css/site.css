@@ -69,6 +69,7 @@ figcaption, .cap { margin-top: 12px; font-size: 14px; line-height: 1.5; color: v
 .small video { aspect-ratio: 16 / 9; object-fit: cover; }
 .small h3 { margin-top: 16px; }
 .small p { color: var(--muted); font-size: 16px; }
+.small p + p { margin-top: 12px; }
 
 /* demos */
 .demos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 64px 40px; }
