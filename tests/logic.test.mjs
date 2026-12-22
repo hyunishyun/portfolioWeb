@@ -10,6 +10,8 @@ import { hudPixel } from '../js/logic/hud.js';
 import { stepFocus, timeScale } from '../js/logic/focus.js';
 import { makeLights } from '../js/logic/lights.js';
 import { duneHeight, bikePitch, viewPitch, MAX_SLOPE } from '../js/logic/horizon.js';
+import { contact, armour, MASS } from '../js/logic/contact.js';
+import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
 
 const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
@@ -130,4 +132,30 @@ test('the view ignores the tilt of the bike unless it is locked to it', () => {
   ok(tilts.every((d) => viewPitch(d, true) === d));
   const uphill = xs.find((x) => duneHeight(x + 0.1) > duneHeight(x) + 0.01);
   ok(bikePitch(uphill) > 0);
+});
+
+test('a hit is shared by weight, and 10 m/s breaks a fresh panel between equals', () => {
+  const even = contact(10, MASS.bike, MASS.bike);
+  near(even.wearA, 1); near(even.kickA, even.kickB);
+  equal(armour(even.wearA), 'Off');
+  const uneven = contact(6, MASS.bike, MASS.car);
+  ok(uneven.kickA > uneven.kickB && uneven.wearA > uneven.wearB);
+  near(uneven.kickA / uneven.kickB, 1.5);
+  near(contact(100, 1, 1).kickA + contact(100, 1, 1).kickB, 10);
+});
+test('a brush of 2 m/s or less pushes but marks nothing', () => {
+  const c = contact(2, MASS.bike, MASS.car);
+  ok(c.kickA > 0);
+  equal(armour(c.wearA), 'Intact');
+  deepEqual([0.2, 0.5].map(armour), ['Cracked', 'Loose']);
+});
+
+test('the head keeps its speed through the break, or stops first', () => {
+  const speeds = (keep) => Array.from({ length: 40 }, (_, i) => headSpeed(i / 40, keep));
+  ok(speeds(true).every((v) => v === 1));
+  ok(speeds(false).some((v) => v === 0));
+  for (const keep of [true, false]) near(headAt(0.9, keep) - headAt(0.7, keep), 0.2);
+  ok(headAt(0.9, true) > headAt(0.9, false));
+  equal(spreadAt(0.04, true), 0);
+  ok(spreadAt(0.1, true) > 0 && spreadAt(0.1, false) === 0);
 });
