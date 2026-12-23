@@ -11,6 +11,7 @@ import { stepFocus, timeScale } from '../js/logic/focus.js';
 import { makeLights } from '../js/logic/lights.js';
 import { duneHeight, bikePitch, viewPitch, MAX_SLOPE } from '../js/logic/horizon.js';
 import { contact, armour, MASS } from '../js/logic/contact.js';
+import { FULL_UNTIL, mixFor, warningLevel } from '../js/logic/sound.js';
 import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
 import { readFileSync } from 'node:fs';
@@ -193,4 +194,17 @@ test('sheets: each project keeps its sheets in its own folder', () => {
   equal(path(SHEETS.kill, 'kill-v1'), 'media/breakable/sheets/kill-v1.webp');
   equal(path(SHEETS.menu, 'menu-v1'), 'media/duckie/sheets/menu-v1.webp');
   equal(path(SHEETS.reader, 'reader-v1'), 'media/asl/sheets/reader-v1.webp');
+});
+
+test('a warning at 20 m went from 14 dB under the engine to 2 dB under, and is unchanged up close', () => {
+  equal(Math.round(warningLevel(20, FULL_UNTIL.before)), -14);
+  equal(Math.round(warningLevel(20, FULL_UNTIL.after)), -2);
+  equal(warningLevel(2, FULL_UNTIL.before), warningLevel(2, FULL_UNTIL.after));
+});
+test('the bass follows the crown, and does not flicker between 6 and 8 m', () => {
+  const rival = (metres, now) => mixFor({ mine: false, last: false, metres }, now);
+  equal(rival(20, 'chase'), 'chase'); equal(rival(5, 'chase'), 'near');
+  equal(rival(7, 'chase'), 'chase'); equal(rival(7, 'near'), 'near'); equal(rival(8, 'near'), 'chase');
+  equal(mixFor({ mine: true, last: false, metres: 20 }), 'crown');
+  equal(mixFor({ mine: true, last: true, metres: 20 }), 'last');
 });
