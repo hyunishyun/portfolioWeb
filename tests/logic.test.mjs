@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
+import { SHOTS, shotAt } from '../js/logic/reel.js';
 import { FRAMES, CROP, VOCAB, HERO_FPS, BOT } from '../js/logic/data.js';
 import { simulatePinch } from '../js/logic/pinch.js';
 import { single, hysteresis, switches } from '../js/logic/gates.js';
@@ -193,4 +194,16 @@ test('sheets: each project keeps its sheets in its own folder', () => {
   equal(path(SHEETS.kill, 'kill-v1'), 'media/breakable/sheets/kill-v1.webp');
   equal(path(SHEETS.menu, 'menu-v1'), 'media/duckie/sheets/menu-v1.webp');
   equal(path(SHEETS.reader, 'reader-v1'), 'media/asl/sheets/reader-v1.webp');
+});
+test('reel: each shot names the project on screen', () => {
+  equal(shotAt(0).i, 0);
+  equal(shotAt(3.19).i, 0);
+  equal(shotAt(3.2).i, 1);
+  equal(shotAt(3.2 * 5).i, 5);
+  equal(shotAt(19.3).i, 5);
+  ok(Math.abs(shotAt(4.8).part - 0.5) < 1e-9);
+});
+test('reel: every shot links to a project on the home page', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const s of SHOTS) ok(page.includes(`id="${s.id}"`), s.id);
 });

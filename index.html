@@ -24,70 +24,64 @@
     <a class="me" href="#top">Hyun Ha</a>
     <nav aria-label="Main"><a href="#top">Home</a><a href="#work">Work</a><a href="#devlogs">Devlogs</a><a href="#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
   </div>
-  <nav class="strip" aria-label="Projects"><a href="#asl-love">ASL Love</a><a href="#laser-duckie">Laser Duckie</a><a href="#liftlens">LiftLens</a><a href="#yad">YAD</a><a href="#squeegee">Squeegee VR</a><a href="#bmw">BMW AR</a><a href="#more">Also built</a></nav>
+  <nav class="strip" aria-label="Projects"><a href="#laser-duckie">Laser Duckie</a><a href="#asl-love">ASL Love</a><a href="#liftlens">LiftLens</a><a href="#yad">YAD</a><a href="#squeegee">Squeegee VR</a><a href="#bmw">BMW AR</a><a href="#more">Also built</a></nav>
 </header>
 
 <main>
 <section class="hero">
   <div>
     <h1>I build XR, then measure whether it works</h1>
-    <p>Hyun Ha, XR engineer. Unity, Kotlin and on-device ML for headsets and smart glasses</p>
+    <p>I'm Hyun Ha, an XR engineer. I work in Unity, Kotlin and on-device ML, for headsets and smart glasses.</p>
+    <p>I study Immersive Reality at SCAD and graduate in May 2027.</p>
   </div>
-  <div class="hands" data-demo="hero-hand">
-    <figure class="before"><figcaption><b>6.0 fps</b>Before</figcaption></figure>
-    <figure class="after"><figcaption><b>18.6 fps</b>After</figcaption></figure>
-  </div>
-  <p class="note">Hand tracking on the phone, before and after I rebuilt the pipeline. Median on replayed clips, Galaxy S25. The hand is mine, spelling Y, E, S, replayed at both measured rates.</p>
+  <figure class="reel" data-demo="reel">
+    <video data-auto controls muted loop playsinline preload="none" poster="media/reel.jpg" src="media/reel.mp4" width="960" height="720" aria-label="Short clips from six projects: Laser Duckie, LiftLens, YAD, Squeegee 101 VR, BMW AR and ASL Love"></video>
+    <figcaption>Laser Duckie, LiftLens, YAD, Squeegee 101 VR, BMW AR and ASL Love</figcaption>
+  </figure>
 </section>
 
 <section class="project" id="work">
-  <div class="split" id="asl-love">
-    <div class="body">
-      <p class="name">ASL Love</p>
-      <h2>Glasses that show a non-signer a word from an ASL signer, or nothing when unsure</h2>
-      <p>A wrong caption is worse than no caption, so the app only shows a sign or a spelled letter when the model is confident enough. I trained the sign model, moved it onto the phone and tested the whole path on Ray-Ban Display glasses.</p>
-      <p class="stack">PyTorch, Kotlin, ONNX Runtime, MediaPipe, Meta Ray-Ban Display</p>
-      <p><a class="more" href="devlog/asl-love.html">Read the full devlog</a></p>
+  <h2>What I have built so far</h2>
+  <div class="kinds">
+    <div class="kind wide-3">
+      <h3>Headsets</h3>
+      <ul>
+        <li><a href="#laser-duckie"><img src="media/thumbs/laser-duckie.jpg" width="640" height="480" loading="lazy" alt=""><b>Laser Duckie</b><span>A mixed-reality shooter played with bare hands</span></a></li>
+        <li><a href="#squeegee"><img src="media/thumbs/squeegee.jpg" width="640" height="480" loading="lazy" alt=""><b>Squeegee 101 VR</b><span>A window-cleaning trainer</span></a></li>
+        <li><a href="#breakable"><img src="media/thumbs/breakable.jpg" width="640" height="480" loading="lazy" alt=""><b>Breakable</b><span>A VR combat racing game, in progress</span></a></li>
+      </ul>
     </div>
-    <figure>
-      <video data-auto controls muted loop playsinline preload="none" poster="media/asl/signs.jpg" src="media/asl/signs.mp4" width="986" height="960" aria-label="Hyun signing in a mirror. The phone screen shows the word hello after the sign"></video>
-      <figcaption>Me signing to a mirror while wearing the glasses. Left, landmarks from a phone camera. Right, the glasses camera and what the wearer sees. Cut from a longer take, so the letters QM are left over from a part not shown</figcaption>
-    </figure>
+    <div class="kind">
+      <h3>Phone AR</h3>
+      <ul>
+        <li><a href="#bmw"><img src="media/thumbs/bmw.jpg" width="640" height="480" loading="lazy" alt=""><b>BMW AR</b><span>A life-size car configurator for BMW Brazil</span></a></li>
+      </ul>
+    </div>
+    <div class="kind wide-2">
+      <h3>Smart glasses</h3>
+      <ul>
+        <li><a href="#liftlens"><img src="media/thumbs/liftlens.jpg" width="640" height="480" loading="lazy" alt=""><b>LiftLens</b><span>A workout tracker that sits in your view</span></a></li>
+        <li><a href="#asl-love"><img src="media/thumbs/asl-love.jpg" width="640" height="480" loading="lazy" alt=""><b>ASL Love</b><span>Shows a non-signer a word from an ASL signer</span></a></li>
+      </ul>
+    </div>
+    <div class="kind wide-2">
+      <h3>LED stages</h3>
+      <ul>
+        <li><a href="#yad"><img src="media/thumbs/yad.jpg" width="640" height="480" loading="lazy" alt=""><b>YAD</b><span>A city on the wall behind a music video</span></a></li>
+        <li><a href="#back-in-town"><img src="media/thumbs/back-in-town.jpg" width="640" height="480" loading="lazy" alt=""><b>Back in Town</b><span>A personal virtual production video</span></a></li>
+      </ul>
+    </div>
   </div>
+</section>
 
+<section class="project" id="how">
   <div class="split">
+    <h2>I design it, test it on the device and decide from the logs</h2>
     <div class="body">
-      <h3>What the tests said</h3>
-      <p>The first two numbers come from recorded clips of people the model had never seen. The third comes from a real conversation, and it is the one that matters.</p>
-      <p>In that session two things happened at once. The video stream fell to 6.5 fps, and a fluent signer signs about twice as fast as I do. The model got 4–5 frames per sign, against about 50 in training.</p>
-      <p>I retrained for it. The new model failed the rule I had written down beforehand, so it did not ship. Repeating the test with a fluent signer is still open.</p>
+      <p>When the gun in Laser Duckie went quiet, the headset log showed why. 100 of 119 pinches fired before the fix, and 51 of 53 after it.</p>
+      <p>When a retrained ASL Love model failed the rule I had written down beforehand, it did not ship.</p>
+      <p>Each project below starts with what I built. Where I measured it, the numbers follow.</p>
     </div>
-    <dl class="facts">
-      <div class="key"><dt>77.3%</dt><dd>of signs right on the first guess, across 2,731 signs. 32,941 webcam videos, 11 unseen signers, offline. The published baseline is 59.5% on the same split, with different inputs and training</dd></div>
-      <div><dt>97.9%</dt><dd>of the words shown were right with a 50-word list. 1,624 clips per framing replayed on the phone, 11 unseen signers. 80% and 75% of list signs got a word</dd></div>
-      <div><dt>0 of 87</dt><dd>sign results showed a word in the first session with a fluent Deaf signer, on November 11, 2026. The app did read 39 spelled words</dd></div>
-    </dl>
-  </div>
-
-  <div class="demos">
-    <figure class="demo full" data-demo="frames">
-      <h3>Fewer frames per sign, fewer right words</h3>
-      <div class="stage"></div>
-      <figcaption>At 30 fps the right word is shown 77.6% of the time. At 6.5 fps it is 66.8%, and at 6.5 fps with signing three times as fast it is 34.2%
-        <small>Interactive re-creation. Percentages: 295 validation clips, webcam framing. The hand is my own recording, cut to 1.5 s for the demo</small></figcaption>
-    </figure>
-    <figure class="demo" data-demo="crop">
-      <h3>The model needs to see the person, not the room</h3>
-      <div class="stage"></div>
-      <figcaption>With the whole frame, a hand is found in 12–15% of frames and 5–7% of first guesses are right. Cropped to a square three shoulder widths wide, that becomes 87–89% and 68–74%
-        <small>Interactive re-creation. Validation clips with the signer small in a wide view, offline</small></figcaption>
-    </figure>
-    <figure class="demo" data-demo="vocab">
-      <h3>A longer word list makes it speak less</h3>
-      <div class="stage"></div>
-      <figcaption>To keep wrong words out, more words need a stricter threshold. 50 words answer 73 and 63 of 100 signs. 2,458 words answer 9 and 7
-        <small>Interactive re-creation. 7 held-out signers, offline. The later phone replay above used a different set of signers</small></figcaption>
-    </figure>
   </div>
 </section>
 
@@ -130,6 +124,69 @@
       <h3>On a real desk</h3>
       <video data-auto controls muted loop playsinline preload="none" poster="media/duckie/passthrough.jpg" src="media/duckie/passthrough.mp4" width="1280" height="720" aria-label="The game board floating above an office desk next to a paper cup, with a debug readout of fire and hit rate"></video>
       <figcaption>An earlier build in passthrough on Quest 3, with the debug readout I use to check fire and hit rate</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="project" id="asl-love">
+  <div class="split">
+    <div class="body">
+      <p class="name">ASL Love</p>
+      <h2>Glasses that show a non-signer a word from an ASL signer, or nothing when unsure</h2>
+      <p>A wrong caption is worse than no caption, so the app only shows a sign or a spelled letter when the model is confident enough. I trained the sign model, moved it onto the phone and tested the whole path on Ray-Ban Display glasses.</p>
+      <p class="stack">PyTorch, Kotlin, ONNX Runtime, MediaPipe, Meta Ray-Ban Display</p>
+      <p><a class="more" href="devlog/asl-love.html">Read the full devlog</a></p>
+    </div>
+    <figure>
+      <video data-auto controls muted loop playsinline preload="none" poster="media/asl/signs.jpg" src="media/asl/signs.mp4" width="986" height="960" aria-label="Hyun signing in a mirror. The phone screen shows the word hello after the sign"></video>
+      <figcaption>Me signing to a mirror while wearing the glasses. Left, landmarks from a phone camera. Right, the glasses camera and what the wearer sees. Cut from a longer take, so the letters QM are left over from a part not shown</figcaption>
+    </figure>
+  </div>
+
+  <div class="split">
+    <div class="body">
+      <h3>What the tests said</h3>
+      <p>The first two numbers come from recorded clips of people the model had never seen. The third comes from a real conversation, and it is the one that matters.</p>
+      <p>In that session two things happened at once. The video stream fell to 6.5 fps, and a fluent signer signs about twice as fast as I do. The model got 4–5 frames per sign, against about 50 in training.</p>
+      <p>I retrained for it. The new model failed the rule I had written down beforehand, so it did not ship. Repeating the test with a fluent signer is still open.</p>
+    </div>
+    <dl class="facts">
+      <div class="key"><dt>77.3%</dt><dd>of signs right on the first guess, across 2,731 signs. 32,941 webcam videos, 11 unseen signers, offline. The published baseline is 59.5% on the same split, with different inputs and training</dd></div>
+      <div><dt>97.9%</dt><dd>of the words shown were right with a 50-word list. 1,624 clips per framing replayed on the phone, 11 unseen signers. 80% and 75% of list signs got a word</dd></div>
+      <div><dt>0 of 87</dt><dd>sign results showed a word in the first session with a fluent Deaf signer, on November 11, 2026. The app did read 39 spelled words</dd></div>
+    </dl>
+  </div>
+
+  <div class="split" data-demo="hero-hand">
+    <div class="body">
+      <h3>Hand tracking on the phone, before and after</h3>
+      <p>The app reads signs from 21 points on each hand, so every frame the tracker misses is lost to the sign model. I rebuilt the tracking pipeline, and the phone went from 6.0 to 18.6 fps.</p>
+      <p class="note">Median on replayed clips, Galaxy S25. The hand is mine, spelling Y, E, S, replayed at both measured rates.</p>
+    </div>
+    <div class="hands">
+      <figure class="before"><figcaption><b>6.0 fps</b>Before</figcaption></figure>
+      <figure class="after"><figcaption><b>18.6 fps</b>After</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="demos">
+    <figure class="demo full" data-demo="frames">
+      <h3>Fewer frames per sign, fewer right words</h3>
+      <div class="stage"></div>
+      <figcaption>At 30 fps the right word is shown 77.6% of the time. At 6.5 fps it is 66.8%, and at 6.5 fps with signing three times as fast it is 34.2%
+        <small>Interactive re-creation. Percentages: 295 validation clips, webcam framing. The hand is my own recording, cut to 1.5 s for the demo</small></figcaption>
+    </figure>
+    <figure class="demo" data-demo="crop">
+      <h3>The model needs to see the person, not the room</h3>
+      <div class="stage"></div>
+      <figcaption>With the whole frame, a hand is found in 12–15% of frames and 5–7% of first guesses are right. Cropped to a square three shoulder widths wide, that becomes 87–89% and 68–74%
+        <small>Interactive re-creation. Validation clips with the signer small in a wide view, offline</small></figcaption>
+    </figure>
+    <figure class="demo" data-demo="vocab">
+      <h3>A longer word list makes it speak less</h3>
+      <div class="stage"></div>
+      <figcaption>To keep wrong words out, more words need a stricter threshold. 50 words answer 73 and 63 of 100 signs. 2,458 words answer 9 and 7
+        <small>Interactive re-creation. 7 held-out signers, offline. The later phone replay above used a different set of signers</small></figcaption>
     </figure>
   </div>
 </section>
@@ -251,7 +308,7 @@
       <p>A Quest wave shooter in Unity. One hand rides the motorcycle, the other shoots. The camera ignores the tilt of the bike, so the horizon stays still on the dunes.</p>
       <p>It grew into Breakable, the VR combat racing game I'm building now. <a href="devlog/breakable.html">Follow the Breakable devlog</a></p>
     </div>
-    <div>
+    <div id="back-in-town">
       <video data-auto controls muted loop playsinline preload="none" poster="media/town/stage.jpg" src="media/town/stage.mp4" width="960" height="500" aria-label="A performer in a red mask in front of an LED wall with moving rings"></video>
       <h3>Back in Town</h3>
       <p>A personal virtual production video, filmed on an XR stage with Unreal Engine 5</p>
