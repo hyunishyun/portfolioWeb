@@ -12,6 +12,8 @@ import { stepFocus, timeScale } from '../js/logic/focus.js';
 import { makeLights } from '../js/logic/lights.js';
 import { duneHeight, bikePitch, viewPitch, MAX_SLOPE } from '../js/logic/horizon.js';
 import { contact, armour, MASS } from '../js/logic/contact.js';
+import { step as drive } from '../js/logic/engine.js';
+import { FULL_UNTIL, mixFor, warningLevel } from '../js/logic/sound.js';
 import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
 import { readFileSync } from 'node:fs';
@@ -206,4 +208,26 @@ test('reel: each shot names the project on screen', () => {
 test('reel: every shot links to a project on the home page', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const s of SHOTS) ok(page.includes(`id="${s.id}"`), s.id);
+});
+
+test('a warning at 20 m went from 14 dB under the engine to 2 dB under, and is unchanged up close', () => {
+  equal(Math.round(warningLevel(20, FULL_UNTIL.before)), -14);
+  equal(Math.round(warningLevel(20, FULL_UNTIL.after)), -2);
+  equal(warningLevel(2, FULL_UNTIL.before), warningLevel(2, FULL_UNTIL.after));
+});
+test('the bass follows the crown, and does not flicker between 6 and 8 m', () => {
+  const rival = (metres, now) => mixFor({ mine: false, last: false, metres }, now);
+  equal(rival(20, 'chase'), 'chase'); equal(rival(5, 'chase'), 'near');
+  equal(rival(7, 'chase'), 'chase'); equal(rival(7, 'near'), 'near'); equal(rival(8, 'near'), 'chase');
+  equal(mixFor({ mine: true, last: false, metres: 20 }), 'crown');
+  equal(mixFor({ mine: true, last: true, metres: 20 }), 'last');
+});
+
+test('the demo engine nears top speed on the throttle and coasts down without it', () => {
+  const v = { s: 0, load: 0, decel: 0 };
+  for (let t = 0; t < 6; t += 0.02) drive(v, 1, 0, 0.02);
+  ok(v.s > 0.8 && v.s <= 1 && v.load > 0.99);
+  const top = v.s;
+  for (let t = 0; t < 6; t += 0.02) drive(v, 0, 0, 0.02);
+  ok(v.s < top * 0.7 && v.s >= 0 && v.load < 0.01);
 });
