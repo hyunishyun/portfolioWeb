@@ -248,6 +248,8 @@
 <p class="meta">Sound</p>
 <h2>Sounds that tell you something</h2>
 <p>At 160 km/h you can't look everywhere. Sound has to tell you who attacks, from where, and whether your hit landed.</p>
+<figure><video controls playsinline preload="none" poster="../media/breakable/chase-sound.jpg" src="../media/breakable/chase-sound.mp4" width="1024" height="576" aria-label="First-person ride through glowing tubes with engine, gun, sword and explosion sounds"></video><figcaption>Press play for sound. At 1 s a rider warns before the sword comes. From 7 s three kills in a row ring higher each time. At 17 s a ram starts a boost</figcaption></figure>
+<p class="cap">Recorded in the Unity editor with the sound of the game, played by a bot. Sounds from Space Shooter Sound Bundle by Whizzkid Productions, edited and layered</p>
 <h3>An engine from four layers</h3>
 <p>I began with recordings of a real engine and moved their pitch up and down with the speed. It sounded fake and stuffy. When one recording is pitched over the whole range, the character of the motor moves with it.</p>
 <p>So I built engines from oscillators and noise instead. The first ones came closer but were too tame, and I asked for something that scratches the ear.</p>
@@ -265,7 +267,7 @@
 <figure class="demo" data-demo="warning"><h3>Move the enemy away</h3><div class="stage"></div><figcaption>Drag the enemy away, then switch the version. The warning has a higher pitch than the engine, so it doesn't have to be louder<small>Calculated from the distance rule of the game and the measured levels of both sounds, on the bike at top speed</small></figcaption></figure>
 <h3>Measured, then fixed</h3>
 <p>The first sounds of the game were made by code. They were placeholders, and I replaced them with the pack.</p>
-<figure class="demo" data-demo="clips"><h3>The first sounds</h3><div class="stage"></div><figcaption>Press a button to hear it<small>Made by code for the first version. The sounds and music in the game now are licensed, so they aren't on this page</small></figcaption></figure>
+<figure class="demo" data-demo="clips"><h3>The first sounds</h3><div class="stage"></div><figcaption>Press a button to hear it<small>Made by code for the first version. The sounds in the game now are licensed, so you only hear them in the video above</small></figcaption></figure>
 <p>After that, every sound in the game was measured: how loud it is, how deep it is and how fast it starts. Small speakers play little deep bass, so I also compared the levels without anything below 150 Hz.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Sound</th><th scope="col">What was wrong</th><th scope="col">Now</th></tr></thead><tbody><tr><td>GO after 3, 2, 1</td><td>96% deep bass. Without it, 9 dB quieter than the 3, 2, 1</td><td>2 dB louder than the 3, 2, 1</td></tr><tr><td>Wreck of a rival</td><td>One of the two versions hit 0.25 s late</td><td>Both start with the hit</td></tr><tr><td>Heavy hit</td><td>1 dB quieter than a medium one</td><td>About 3 dB louder</td></tr><tr><td>Blasts and crashes</td><td>Mostly deep bass</td><td>A sharp layer on top at the same overall level</td></tr><tr><td>Gun</td><td>The same recording for every shot</td><td>Four versions for you, three for rivals</td></tr></tbody></table></div>
 <p>Three things were missing and are new: wind that grows with the speed, a whoosh when a rival or a shot passes close by, and a short bell for every enemy you take down. Kills in a row raise its pitch.</p>
