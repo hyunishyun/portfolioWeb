@@ -236,7 +236,9 @@
 <p>At 160 km/h you can't look everywhere. Sound has to tell you who attacks, from where, and whether your hit landed.</p>
 <h3>An engine from four layers</h3>
 <p>I began with recordings of a real engine and moved their pitch up and down with the speed. It sounded fake and stuffy. When one recording is pitched over the whole range, the character of the motor moves with it.</p>
-<p>Now four loops play at once, and each has its own curve.</p>
+<p>So I built engines from oscillators and noise instead. The first ones came closer but were too tame, and I asked for something that scratches the ear.</p>
+<figure class="demo" data-demo="engine"><h3>Hold the throttle</h3><div class="stage"></div><figcaption>Start the engine, hold the throttle, then switch the version while it runs<small>Plasma rotary and Razor contain no recording. Hybrid mixes one in. Recording: car_mid_loop from <a href="https://heyheythere.itch.io/vehicle-sfx">Vehicle SFX Free</a> by heyheythere, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pitched and processed here</small></figcaption></figure>
+<p>What I kept from them is the layers. In the game, four loops from a sound pack I bought play at once, and each has its own curve.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Layer</th><th scope="col">When you hear it</th></tr></thead><tbody><tr><td>Rumble</td><td>Always</td></tr><tr><td>Hum</td><td>Grows with the speed</td></tr><tr><td>Bright stream</td><td>Close to top speed, stronger on the throttle</td></tr><tr><td>Boost</td><td>Only above top speed. A burst marks the moment it starts</td></tr></tbody></table></div>
 <p>A rival has only the first two layers, which keeps the number of sounds low.</p>
 <h3>The bass belongs to the crown</h3>
@@ -248,6 +250,8 @@
 <p>Making it louder everywhere would hurt up close. So a warning now keeps its full level up to 12 m instead of 3 m, and still comes from where the enemy is.</p>
 <figure class="demo" data-demo="warning"><h3>Move the enemy away</h3><div class="stage"></div><figcaption>Drag the enemy away, then switch the version. The warning has a higher pitch than the engine, so it doesn't have to be louder<small>Calculated from the distance rule of the game and the measured levels of both sounds, on the bike at top speed</small></figcaption></figure>
 <h3>Measured, then fixed</h3>
+<p>The first sounds of the game were made by code. They were placeholders, and I replaced them with the pack.</p>
+<figure class="demo" data-demo="clips"><h3>The first sounds</h3><div class="stage"></div><figcaption>Press a button to hear it<small>Made by code for the first version. The sounds and music in the game now are licensed, so they aren't on this page</small></figcaption></figure>
 <p>After that, every sound in the game was measured: how loud it is, how deep it is and how fast it starts. Small speakers play little deep bass, so I also compared the levels without anything below 150 Hz.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Sound</th><th scope="col">What was wrong</th><th scope="col">Now</th></tr></thead><tbody><tr><td>GO after 3, 2, 1</td><td>96% deep bass. Without it, 9 dB quieter than the 3, 2, 1</td><td>2 dB louder than the 3, 2, 1</td></tr><tr><td>Wreck of a rival</td><td>One of the two versions hit 0.25 s late</td><td>Both start with the hit</td></tr><tr><td>Heavy hit</td><td>1 dB quieter than a medium one</td><td>About 3 dB louder</td></tr><tr><td>Blasts and crashes</td><td>Mostly deep bass</td><td>A sharp layer on top at the same overall level</td></tr><tr><td>Gun</td><td>The same recording for every shot</td><td>Four versions for you, three for rivals</td></tr></tbody></table></div>
 <p>Three things were missing and are new: wind that grows with the speed, a whoosh when a rival or a shot passes close by, and a short bell for every enemy you take down. Kills in a row raise its pitch.</p>
