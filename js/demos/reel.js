@@ -1,7 +1,7 @@
 import { SHOT, SHOTS, shotAt } from '../logic/reel.js';
 import { h } from './ui.js';
 
-// Names the project on screen, links to it, and lets the reader jump between the six.
+// Names the project on screen, links to it, and lets the reader jump between them.
 export function mount(el) {
   const video = el.querySelector('video');
   const link = h('a', {});

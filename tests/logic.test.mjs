@@ -203,7 +203,8 @@ test('reel: each shot names the project on screen', () => {
   equal(shotAt(3.19).i, 0);
   equal(shotAt(3.2).i, 1);
   equal(shotAt(3.2 * 5).i, 5);
-  equal(shotAt(19.3).i, 5);
+  equal(shotAt(22.5).i, 6);
+  equal(SHOTS.slice(0, 3).map((s) => s.id).join(), 'laser-duckie,asl-love,breakable');
   ok(Math.abs(shotAt(4.8).part - 0.5) < 1e-9);
 });
 test('reel: every shot links to a project on the home page', () => {

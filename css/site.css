@@ -55,7 +55,7 @@ h1 { font-weight: 400; font-size: clamp(36px, 4.1vw, 64px); line-height: 1.08; l
 .reel figcaption { margin-top: 0; font-size: 16px; }
 .reel p { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 0; font-size: 16px; max-width: none; min-height: 25px; }
 .reel p a { color: var(--text); }
-.ticks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.ticks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .ticks button { padding: 12px 0; background: none; border: 0; cursor: pointer; }
 .ticks i { display: block; height: 2px; background: linear-gradient(var(--accent), var(--accent)) left / calc(var(--v, 0) * 100%) 100% no-repeat var(--line); }
 .ticks button:hover i { background-color: var(--muted); }
