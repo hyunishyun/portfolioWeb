@@ -20,7 +20,7 @@
     <a class="me" href="../">Hyun Ha</a>
     <nav aria-label="Main"><a href="../">Home</a><a href="../#work">Work</a><a href="../#devlogs">Devlogs</a><a href="../#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
   </div>
-  <nav class="strip" aria-label="Devlogs"><a href="asl-love.html" aria-current="page">ASL Love</a><a href="laser-duckie.html">Laser Duckie</a><a href="liftlens.html">LiftLens</a><a href="breakable.html">Breakable</a></nav>
+  <nav class="strip" aria-label="Devlogs"><a href="laser-duckie.html">Laser Duckie</a><a href="asl-love.html" aria-current="page">ASL Love</a><a href="breakable.html">Breakable</a><a href="liftlens.html">LiftLens</a></nav>
 </header>
 <main class="log">
 <nav aria-label="Parts"><a href="../#asl-love">Back to the project</a><ol><li><a href="#goal"><span>1</span>Goal and rules</a></li><li><a href="#hand-data"><span>2</span>Hand data</a></li><li><a href="#sign-model"><span>3</span>Sign model</a></li><li><a href="#fingerspelling"><span>4</span>Fingerspelling</a></li><li><a href="#camera"><span>5</span>Camera</a></li><li><a href="#speed"><span>6</span>Speed</a></li><li><a href="#glasses"><span>7</span>Glasses app</a></li><li><a href="#words"><span>8</span>Showing a word</a></li><li><a href="#people"><span>9</span>Tests with people</a></li><li><a href="#status"><span>10</span>Status and log</a></li></ol></nav>
@@ -30,6 +30,7 @@
 <p>In this log, I walk through how I built ASL Love, an app that tries to help someone who doesn't sign follow an ASL signer. A camera on a headset or a pair of glasses looks at the signer, and the wearer sees a letter, a word, or nothing at all.</p>
 <p>I kept it practical. This log is sorted by the kind of work. Each section has the problem I ran into, what I tried, what the numbers said, and what is still not solved. Most code examples are Kotlin (the glasses app) and C# (the Unity version for Quest 3). <a href="#sign-model">Sign model</a> and <a href="#fingerspelling">Fingerspelling</a> go deeper into how I designed, trained and tested the two models.</p>
 <div class="scroll"><table><tbody><tr><td>Devices</td><td>Meta Ray-Ban Display with a Galaxy S25. Quest 3 as the first platform and test bench</td></tr><tr><td>Models</td><td>PyTorch, run on the phone with ONNX Runtime</td></tr><tr><td>Hand tracking</td><td>MediaPipe</td></tr><tr><td>Languages</td><td>Kotlin, C#, Python</td></tr><tr><td>My part</td><td>Direction, model design and testing. I am not a signer</td></tr><tr><td>With</td><td>Claude Code as coding assistant</td></tr><tr><td>State</td><td>Works in replays and in my own tests. Not yet with a fluent signer</td></tr></tbody></table></div>
+<div class="start"><h2>Short on time? Start here</h2><ul class="links"><li><a href="#sign-model">How I trained it on 2,731 signs</a></li><li><a href="#glasses">Moving from a headset to glasses</a></li><li><a href="#people">A Deaf signer, and what broke</a></li></ul></div>
 <figure><video data-auto controls muted loop playsinline preload="none" poster="../media/asl/quest-yes.jpg" src="../media/asl/quest-yes.mp4" width="720" height="842" style="max-width:420px" aria-label="Hyun in a Quest headset fingerspelling to a mirror while the app shows Y, E, S"></video><figcaption>The Quest version reading fingerspelling: "partner signing…", then "spelling: Y E _", then "spelled: YES"</figcaption></figure>
 <section id="goal">
 <p class="meta">Goal and rules</p>
@@ -255,7 +256,8 @@ sign model; unconfirmed 62%</code></pre>
 <h3>Credits and resources</h3>
 <ul><li>ASL Citizen (Microsoft Research), WLASL, ChicagoFSWild and ChicagoFSWild+, FSboard, How2Sign, DailyMoth-70h, OpenASL: research datasets, used non-commercially; no clips are shown here.</li><li>Massey hand shapes (Barczak et al. 2011) and SigNN for the letter models.</li><li>MediaPipe Tasks (Google), ONNX Runtime, Unity, the Meta Wearables Device Access Toolkit.</li><li>Built with Claude Code as my coding assistant.</li></ul>
 </section>
-<nav class="next" aria-label="Keep reading"><a href="../#asl-love">Back to the project</a><a href="laser-duckie.html"><span>Next devlog</span>Laser Duckie</a></nav>
+<p class="contact">Questions about this one? <a href="mailto:jameha20@student.scad.edu">Email me</a> or find me on <a href="https://www.linkedin.com/in/hyun-ha-3b8619235">LinkedIn</a>.</p>
+<nav class="next" aria-label="Keep reading"><a href="../#asl-love">Back to the project</a><a href="breakable.html"><span>Next devlog</span>Breakable</a></nav>
 </article>
 </main>
 </body>

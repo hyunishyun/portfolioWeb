@@ -20,7 +20,7 @@
     <a class="me" href="../">Hyun Ha</a>
     <nav aria-label="Main"><a href="../">Home</a><a href="../#work">Work</a><a href="../#devlogs">Devlogs</a><a href="../#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
   </div>
-  <nav class="strip" aria-label="Devlogs"><a href="asl-love.html">ASL Love</a><a href="laser-duckie.html" aria-current="page">Laser Duckie</a><a href="liftlens.html">LiftLens</a><a href="breakable.html">Breakable</a></nav>
+  <nav class="strip" aria-label="Devlogs"><a href="laser-duckie.html" aria-current="page">Laser Duckie</a><a href="asl-love.html">ASL Love</a><a href="breakable.html">Breakable</a><a href="liftlens.html">LiftLens</a></nav>
 </header>
 <main class="log">
 <nav aria-label="Parts"><a href="../#laser-duckie">Back to the project</a><ol><li><a href="#design"><span>1</span>Game design</a></li><li><a href="#controls"><span>2</span>Controls</a></li><li><a href="#flight"><span>3</span>Flight</a></li><li><a href="#firing"><span>4</span>Firing</a></li><li><a href="#mixed-reality"><span>5</span>Mixed reality</a></li><li><a href="#tutorial"><span>6</span>Tutorial</a></li><li><a href="#balancing"><span>7</span>Balancing</a></li><li><a href="#look"><span>8</span>Visual effects</a></li><li><a href="#duck"><span>9</span>Hero design</a></li><li><a href="#interface"><span>10</span>Interface</a></li><li><a href="#sound"><span>11</span>Sound</a></li><li><a href="#user-test"><span>12</span>User test</a></li><li><a href="#status"><span>13</span>Status and log</a></li></ol></nav>
@@ -29,6 +29,7 @@
 <p class="when">Written October–November 2026. Dates in the text are month/day</p>
 <p>A seated, hands-only mixed-reality wave shooter for Meta Quest 3 (Unity 6, C#). This log is sorted by the kind of work. Where something went through several versions, you can compare them. Images are editor captures unless the caption says otherwise.</p>
 <div class="scroll"><table><tbody><tr><td>Engine</td><td>Unity 6, C#, OpenXR and XR Hands</td></tr><tr><td>Headset</td><td>Quest 3, passthrough</td></tr><tr><td>Play</td><td>Seated, hands only. Five waves, a tutorial and a 90 second free fire mode</td></tr><tr><td>My part</td><td>Design, direction and headset testing</td></tr><tr><td>With</td><td>Claude, which wrote most of the code under my direction</td></tr><tr><td>State</td><td>Playable from start to finish. Entered in the Meta VR Start Developer Competition 2026</td></tr></tbody></table></div>
+<div class="start"><h2>Short on time? Start here</h2><ul class="links"><li><a href="#controls">A fist to steer, a finger to fire</a></li><li><a href="#balancing">A fake player that tests the balance</a></li><li><a href="#user-test">Seven players, and new controls two days later</a></li></ul></div>
 <section id="design">
 <p class="meta">Game design</p>
 <h2>Three games to find one</h2>
@@ -492,7 +493,8 @@ if (cause == QuackCause.None || _sinceQuack &lt; MinGap) return QuackCause.None;
 <ul><li>Sebastian Lague, Create a Game (the series this game ports, MIT)</li><li>Oleg Frolov, Essential Math for Spatial Computing (the model for this devlog's format)</li><li>Meta's documentation on Passthrough and Scene for Quest</li></ul>
 <p>If you build hand-tracked games, I'd love to hear which of these problems you've run into.</p>
 </section>
-<nav class="next" aria-label="Keep reading"><a href="../#laser-duckie">Back to the project</a><a href="liftlens.html"><span>Next devlog</span>LiftLens</a></nav>
+<p class="contact">Questions about this one? <a href="mailto:jameha20@student.scad.edu">Email me</a> or find me on <a href="https://www.linkedin.com/in/hyun-ha-3b8619235">LinkedIn</a>.</p>
+<nav class="next" aria-label="Keep reading"><a href="../#laser-duckie">Back to the project</a><a href="asl-love.html"><span>Next devlog</span>ASL Love</a></nav>
 </article>
 </main>
 </body>

@@ -48,8 +48,10 @@ h1 { font-weight: 400; font-size: clamp(36px, 4.1vw, 64px); line-height: 1.08; l
 .hero p { margin-top: 24px; color: var(--muted); font-size: 18px; max-width: 27em; }
 .hero p { text-wrap: pretty; }
 .hero p + p { margin-top: 12px; }
-.reel { width: 100%; max-width: max(420px, calc((100vh - 300px) * 4 / 3)); justify-self: end; }
-.reel video { aspect-ratio: 4 / 3; object-fit: cover; }
+.reach { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 32px; font-size: 18px; }
+#breakable .demos video { aspect-ratio: 16 / 9; object-fit: cover; }
+.reel { width: 100%; }
+.reel video { width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: max(280px, calc(100vh - 220px)); object-fit: cover; }
 .reel figcaption { margin-top: 0; font-size: 16px; }
 .reel p { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 0; font-size: 16px; max-width: none; min-height: 25px; }
 .reel p a { color: var(--text); }
@@ -58,19 +60,26 @@ h1 { font-weight: 400; font-size: clamp(36px, 4.1vw, 64px); line-height: 1.08; l
 .ticks i { display: block; height: 2px; background: linear-gradient(var(--accent), var(--accent)) left / calc(var(--v, 0) * 100%) 100% no-repeat var(--line); }
 .ticks button:hover i { background-color: var(--muted); }
 
-/* everything at a glance, by device */
-.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 24px; margin-top: 40px; }
-.kind.wide-2 { grid-column: span 2; }
-.kind.wide-3 { grid-column: span 3; }
-.kind h3 { border-top: 1px solid var(--line); padding: 12px 0 16px; }
-.kind ul { list-style: none; display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 24px; }
-.kind.wide-2 ul { --n: 2; }
-.kind.wide-3 ul { --n: 3; }
-.kind a { display: block; text-decoration: none; }
-.kind img { outline: 1px solid transparent; transition: outline-color .15s var(--ease); }
-.kind a:hover img { outline-color: var(--accent); }
-.kind b { display: block; font-weight: 500; margin-top: 12px; }
-.kind span { display: block; color: var(--muted); font-size: 15px; line-height: 1.45; }
+/* the three to read first, then the rest */
+.lead, .rest { list-style: none; display: grid; gap: 40px 24px; }
+.lead { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 40px; }
+.lead h3 { font-size: 24px; font-weight: 400; margin-top: 16px; }
+.lead p { color: var(--muted); }
+.lead .go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
+.also { border-top: 1px solid var(--line); margin-top: 64px; padding: 12px 0 16px; }
+.rest { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rest a { display: block; text-decoration: none; }
+.rest img, .pic img { outline: 1px solid transparent; transition: outline-color .15s var(--ease); }
+.rest a:hover img, .pic:hover img { outline-color: var(--accent); }
+.rest b { display: block; font-weight: 500; margin-top: 12px; }
+.rest span { display: block; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.btn.main { display: inline-block; background: var(--accent); border-color: var(--accent); color: #161817; text-decoration: none; }
+.btn.main:hover { border-color: var(--text); }
+.demos + .parts { margin-top: 64px; }
+.log .start { margin-top: 48px; }
+.log .start h2 { font-size: 22px; font-weight: 500; letter-spacing: -.01em; margin-bottom: 16px; }
+.log .contact { margin-top: 96px; }
+.log .contact + .next { margin-top: 32px; }
 
 .hands { display: grid; grid-template-columns: 1fr 1fr; }
 .hands figure + figure { border-left: 1px solid var(--line); }
@@ -223,13 +232,11 @@ tr.pick td:first-child { box-shadow: inset 2px 0 var(--accent); padding-left: 12
   .hero { min-height: 0; padding-top: 32px; }
   .hands { margin: 0 calc(var(--pad) * -1); }
   .hands figcaption { padding: 8px var(--pad) 0; }
-  .reel { max-width: none; }
-  .kinds { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-  .kind.wide-2, .kind.wide-3 { grid-column: auto; }
-  .kind.wide-2 ul, .kind.wide-3 ul { --n: 1; gap: 16px; }
-  .kind a { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 0 16px; align-content: center; }
-  .kind img { grid-row: 1 / 3; }
-  .kind b { margin-top: 0; align-self: end; }
+  .lead, .rest { grid-template-columns: minmax(0, 1fr); }
+  .rest { gap: 16px; }
+  .rest a { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 0 16px; align-content: center; }
+  .rest img { grid-row: 1 / 3; }
+  .rest b { margin-top: 0; align-self: end; }
   .project { padding-top: 56px; padding-bottom: 72px; }
   .demos > .demo { grid-column: span 6; }
   .small { grid-template-columns: minmax(0, 1fr); }
