@@ -6,11 +6,12 @@ const v = (file, name, cols, rows, ms, note, extra = {}) => ({ file, name, cols,
 const now = { now: true };
 
 export const SHEETS = {
-  kill: { title: 'Gun kill', ratio: 1, versions: [
+  kill: { title: 'Gun kill', ratio: 1, across: 3, versions: [
     v('kill-v1', 'Fire', 8, 3, 200 / 3, 'The wreck explosion, used for every kind of kill'),
     v('kill-v2', 'First drawing', 6, 4, 125 / 3, 'Flat red leaves and round pink drops. The rider still sits inside the burst'),
-    v('kill-v3', 'Liquid', 6, 4, 125 / 3, 'Each colour is its own liquid. The rider is gone when it bursts', { now: true, white: true }),
-    v('kill-v4', 'Beads', 6, 4, 125 / 3, '12,000 beads instead of liquid. This look moved to the boost boxes', { white: true }),
+    v('kill-v3', 'Liquid', 6, 4, 125 / 3, 'Each colour is its own liquid. The rider is gone when it bursts', { white: true }),
+    v('kill-v4', 'Beads', 6, 4, 125 / 3, '12,000 beads instead of liquid. The boost boxes used this look for a day', { white: true }),
+    v('kill-v5', 'Boxes', 6, 4, 125 / 3, 'More than 2,000 boxes, with the beat and the layout of the liquid', { now: true, white: true }),
   ] },
   wreck: { title: 'Wreck', ratio: 1, versions: [
     v('wreck-v1', 'Chips', 8, 3, 100 / 3, 'Small yellow chips and thin lines'),
@@ -22,11 +23,12 @@ export const SHEETS = {
     v('armour-v2', 'Hot edges', 8, 1, 400, 'The same boxes, now breaking off with glowing orange edges'),
     v('armour-v3', 'Real parts', 8, 1, 400, 'New bike. Its own fairings crack, hang and fly off', now),
   ] },
-  box: { title: 'Boost box', ratio: 2, versions: [
+  box: { title: 'Boost box', ratio: 2, across: 2, versions: [
     v('box-v1', 'Pieces', 8, 3, 250 / 3, 'The cube falls into 32 white pieces'),
     v('box-v2', 'Sparks', 8, 3, 250 / 3, 'Adds sparks where it breaks'),
     v('box-v3', 'Shock ring', 8, 3, 250 / 3, 'Adds a ring of light around the break'),
-    v('box-v4', 'Beads', 8, 3, 250 / 3, 'Adds beads that fly on ahead with the bike', now),
+    v('box-v4', 'Beads', 8, 3, 250 / 3, 'Adds beads that fly on ahead with the bike'),
+    v('box-v5', 'Whole cubes', 8, 3, 250 / 3, 'Only cubes, big and small. They keep the speed of the hit', now),
   ] },
   impact: { title: 'Hit', ratio: 1, versions: [
     v('impact-v1', 'Lines', 8, 2, 50 / 3, 'Thin orange lines'),
@@ -35,7 +37,8 @@ export const SHEETS = {
   ] },
   muzzle: { title: 'Muzzle flash', ratio: 4 / 3, versions: [
     v('muzzle-v1', 'Dot', 8, 1, 25 / 6, 'A round, soft dot'),
-    v('muzzle-v2', 'Tongue', 8, 1, 25 / 6, 'An uneven star with a tongue that points forward', now),
+    v('muzzle-v2', 'Tongue', 8, 1, 25 / 6, 'An uneven star with a tongue that points forward'),
+    v('muzzle-v3', 'Jets', 8, 1, 25 / 6, 'A bigger flame with a jet to the side and a wisp of smoke', now),
   ] },
   nitro: { title: 'Nitro of a rival', ratio: 1.6, versions: [
     v('nitro-v1', 'Puffs', 8, 2, 100 / 3, 'Soft blue dots, the same for everyone'),
