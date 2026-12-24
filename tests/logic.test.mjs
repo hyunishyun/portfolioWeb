@@ -16,7 +16,8 @@ import { step as drive } from '../js/logic/engine.js';
 import { FULL_UNTIL, mixFor, warningLevel } from '../js/logic/sound.js';
 import { headAt, headSpeed, spreadAt } from '../js/logic/shatter.js';
 import { makePane, wipe, cleaned } from '../js/logic/soap.js';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { effects, films, groups } from '../js/logic/vfx-library.js';
 import { SHEETS, cellAt, duration, path, place, slowdown, step } from '../js/logic/sheets.js';
 
 const near = (a, b, e = 1e-6) => ok(Math.abs(a - b) < e, `${a} is not near ${b}`);
@@ -230,4 +231,16 @@ test('the demo engine nears top speed on the throttle and coasts down without it
   const top = v.s;
   for (let t = 0; t < 6; t += 0.02) drive(v, 0, 0, 0.02);
   ok(v.s < top * 0.7 && v.s >= 0 && v.load < 0.01);
+});
+
+test('every effect in the VFX library has its films, and every version an instruction', () => {
+  equal(new Set(effects.map((f) => f.id)).size, effects.length);
+  for (const f of effects) {
+    ok(groups.includes(f.group), f.id);
+    for (const v of f.versions) ok(v.how && v.ask && v.title && v.date, `${f.id}: ${v.title}`);
+    for (const name of [f.film, ...(f.extra ?? []).map((x) => x.film), ...f.versions.map((v) => v.film)].filter(Boolean)) {
+      ok(films[name], name);
+      for (const end of ['.mp4', '.small.mp4', '.jpg']) ok(existsSync(new URL(`../media/breakable/vfx/${name}${end}`, import.meta.url)), name + end);
+    }
+  }
 });
