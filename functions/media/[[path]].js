@@ -1,5 +1,5 @@
 // Cloudflare Pages answers a range request with the whole file (200). Safari plays a film only when it gets the part it asked for (206).
-// _routes.json sends only films here.
+// _routes.json sends only films and sounds here.
 export function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec((header || '').trim());
   if (!m || (!m[1] && !m[2])) return null;                       // no range, or several: the whole file is a valid answer
