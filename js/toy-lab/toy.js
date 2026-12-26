@@ -11,9 +11,10 @@
     core: .075, pop: 4.5, burst: 3.2, back: .45, side: 3.5, lift: 1, mess: 1,                        // the bursts
     fall: 10, drag: 1.9, swirl: 4, bounce: .45, life: 1, stir: .5,                                   // in the air
     size: 1, halftone: .7, streak: .032, longest: .55, light: 1, split: 1, glow: .45,                // a point
-    deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), // colours
+    deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), inside: rgb(1, .42, .05), // colours
     hue: 0, colour: 1, own: 0, vary: 0,
-    hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3                                         // breaking whole
+    hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3,                                        // breaking whole
+    full: 0, grain: .024, bite: .16, inner: 1, crumble: .5, shock: 1, spread: 5, stiff: 1, wobble: .35, touch: 1, breathe: .3, hold: .4 // full 1: all of it is points, inside too
   });
   const fract = v => v - Math.floor(v), hash = (x, y, z) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
   const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -22,7 +23,7 @@
   /// The colours as they are drawn: the points can take on the plastic's own, then all are turned round the colour wheel and made paler or stronger.
   function colours(S) {
     const a = S.hue * Math.PI / 180, c = Math.cos(a), s = Math.sin(a) / Math.sqrt(3), k = (1 - c) / 3, out = {};
-    const from = { deep: [.35, 0], mid: [1.7, .01], high: [2.6, .3] };
+    const from = { deep: [.35, 0], mid: [1.7, .01], high: [2.6, .3], inside: [.9, .05] };
     for (const n in from) {
       const p = ['r', 'g', 'b'].map(x => S[n][x] * (1 - S.own) + (S.paint[x] * from[n][0] + from[n][1]) * S.own), t = p.map((v, i) => v * (c + k) + p[(i + 1) % 3] * (k - s) + p[(i + 2) % 3] * (k + s)), grey = t[0] * .3 + t[1] * .59 + t[2] * .11;
       out[n] = t.map(v => Math.max(0, grey + (v - grey) * S.colour));
@@ -94,6 +95,67 @@
     const d = Math.hypot(dx, dy, dz); return { d, out: d - h.melt - wave };
   }
 
+  // ---------- how one point moves: point i of a group g, 'since' seconds after the melting or the crack reached it ----------
+  const stays = (g, i, S) => fract(g.h[i * 3 + 1] * 7.3 + g.h[i * 3] * 3.1) >= S.loose;
+
+  /// It breaks off by itself, with a share of the blow of its own. The lighter the point, the faster it runs out along its row.
+  function blast(g, i, from, S, since) {
+    if (since <= 0) return;
+    const { rest, v, h } = g, a = i * 3, b = a + 1, c = a + 2, h1 = h[a], h2 = h[b], h3 = h[c], light = g.tone[i], rx = rest[a] - from.at[0], ry = rest[b] - from.at[1], rz = rest[c] - from.at[2], far = Math.hypot(rx, ry, rz);
+    const P = stays(g, i, S) ? .06 : S.power, m = 1.6 * P * S.mess, blow = P * S.blow * (.15 + .75 * h1 * h1), out = P * S.open * (.6 + 2.2 * h2) / (far + .2), row = P * Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
+    v[a] += from.way[0] * blow + rx * out + (h1 - .5) * m + from.sort[0] * row; v[b] += from.way[1] * blow + ry * out + (h2 - .5) * m + from.sort[1] * row; v[c] += from.way[2] * blow + rz * out + (h3 - .5) * m + from.sort[2] * row;
+    g.off[i] = 0;
+  }
+
+  /// The melted part: it shakes, runs down in strands and bursts, the middle at once.
+  function pour(g, i, from, S, since, dt, tick) {
+    const { rest, nor, x, v, h } = g, a = i * 3, b = a + 1, c = a + 2, h1 = h[a], h2 = h[b], h3 = h[c], light = g.tone[i], ox = (h1 - .5) * S.mess, oy = (h2 - .5) * S.mess, oz = (h3 - .5) * S.mess;
+    const s = g.strand[i], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + S.stagger * h2), core = Math.hypot(rest[a] - from.at[0], rest[b] - from.at[1], rest[c] - from.at[2]) < S.core;
+    if ((core || since > last) && stays(g, i, S)) {
+      // This one does not burst: it lets go and drops.
+      v[a] = v[a] * .5 + ox * .25; v[b] *= .7; v[c] = v[c] * .5 + oz * .25 - from.way[2] * .12;
+      g.off[i] = 0;
+    } else if (core || since > last) {
+      // The middle bursts under the bullet, a strand when it has run out: each point its own way, mostly back towards the shot.
+      let wx = ox + nor[a] * .35 - from.way[0] * S.back, wy = oy + nor[b] * .35 - from.way[1] * S.back, wz = oz + nor[c] * .35 - from.way[2] * S.back;
+      const k = S.power * (1.6 * Math.min(1, S.burst) + (core ? S.pop : S.burst) * h1) / (Math.hypot(wx, wy, wz) || 1), row = S.power * S.side * light * h3;
+      v[a] = v[a] * .4 + wx * k + from.sort[0] * row; v[b] = v[b] * .4 + wy * k + from.sort[1] * row + S.power * S.lift * (.9 + 1.6 * h3); v[c] = v[c] * .4 + wz * k + from.sort[2] * row;
+      g.off[i] = 0;
+    } else if (since < slow) {
+      // Not yet: a bad picture, its rows slip sideways and spring back.
+      const slip = (hash(Math.floor(rest[b] * 40), tick, 2) - .5) * S.slip;
+      v[a] += ((rest[a] + nor[a] * .015 + slip - x[a]) * 500 - v[a] * 22) * dt; v[b] += ((rest[b] + nor[b] * .015 - x[b]) * 500 - v[b] * 22) * dt; v[c] += ((rest[c] + nor[c] * .015 - x[c]) * 500 - v[c] * 22) * dt;
+    } else {
+      // Slowly over the skin towards the shot, so that the strands stay before the plastic below them. What lay deeper has further to come.
+      const k = 1 - Math.exp(-14 * dt), down = -(.35 + 1.5 * s) * S.flow * Math.min(1, (since - slow) * 3.5) * (.8 + .4 * h1), out = .16 + 3 * (g.deep ? g.deep[i] : 0);
+      v[a] += (Math.sin(x[b] * 13 + s * 40) * S.sway - from.way[0] * out - v[a]) * k; v[b] += (down - from.way[1] * out - v[b]) * k; v[c] += (-from.way[2] * out - v[c]) * k;
+    }
+  }
+
+  /// The pointer goes through the loose points and takes them along.
+  function blown(g, i, wind, dt) {
+    const { x, v } = g, a = i * 3, b = a + 1, c = a + 2, px = x[a] - wind.from[0], py = x[b] - wind.from[1], pz = x[c] - wind.from[2], t = px * wind.way[0] + py * wind.way[1] + pz * wind.way[2];
+    const qx = px - wind.way[0] * t, qy = py - wind.way[1] * t, qz = pz - wind.way[2] * t, q = Math.hypot(qx, qy, qz), near = Math.min(1, Math.max(0, 1 - q / .45) * 30 * dt);
+    if (near > 0) { const k = 2.5 * wind.speed / (wind.speed + 2) / (q + .1); v[a] += (wind.push[0] + qx * k - v[a]) * near; v[b] += (wind.push[1] + qy * k - v[b]) * near; v[c] += (wind.push[2] + qz * k - v[c]) * near; }
+  }
+
+  /// Loose: first it runs out flat, as a line of the picture; then it is a small thing that falls.
+  function air(g, i, S, dt, time, calm) {
+    const { rest, x, v, h } = g, a = i * 3, b = a + 1, c = a + 2, w = S.swirl * dt, X = x[a], Y = x[b], Z = x[c];
+    v[b] -= S.fall * smooth(.12, .5, g.off[i]) * dt;
+    v[a] += Math.sin(Y * 5.1 + time * 2.3 + (h[a] - .5) * 3) * Math.cos(Z * 3.7 - time * 1.7) * w; v[b] += Math.sin(Z * 5.1 + time * 2.3 + (h[b] - .5) * 3) * Math.cos(X * 3.7 - time * 1.7) * w; v[c] += Math.sin(X * 5.1 + time * 2.3 + (h[c] - .5) * 3) * Math.cos(Y * 3.7 - time * 1.7) * w;
+    v[a] *= calm; v[b] *= calm; v[c] *= calm;
+    // Nothing flies further from the hit than there is room: the air gets thick there.
+    const over = Math.hypot(X - rest[a], Math.max(0, Y - rest[b]), Z - rest[c]) / S.room - .6;
+    if (over > 0) { const k = Math.exp(-14 * over * dt); v[a] *= k; v[c] *= k; if (v[b] > 0) v[b] *= k; }
+  }
+  function land(g, i, S) {
+    const { x, v } = g, a = i * 3, b = a + 1;
+    if (x[b] < .02) { x[b] = .02; v[b] = Math.abs(v[b]) * S.bounce * (.55 + .9 * g.h[b]); v[a] *= .8; v[a + 2] *= .8; }
+  }
+  /// How much of a loose point is left: the last of its life it gets smaller.
+  const left = (g, i, S) => g.off[i] < 0 ? 1 : 1 - smooth(.75 + .8 * g.h[i * 3], 1.15 + 1.1 * g.h[i * 3], g.off[i] / S.life);
+
   /// One soldier, what was shot out of it, and its points of light.
   function Toy(shape) {
     let holes = [], whole = null, groups = [], time = 0, seed = 1;
@@ -146,85 +208,37 @@
       const calm = Math.exp(-S.drag * dt), tick = Math.floor(time * 9);
       for (const g of groups) {
         if (!g.live) continue;
-        const from = g.from, { rest, nor, x, v, off, lit, h } = g; let live = 0;
+        const from = g.from, { nor, x, v, off, lit, h } = g; let live = 0;
         for (let i = 0; i < g.n; i++) {
-          const a = i * 3, b = a + 1, c = a + 2, h1 = h[a], h2 = h[b], h3 = h[c], light = g.tone[i], since = from.age - g.when[i];
+          const a = i * 3, b = a + 1, c = a + 2, h2 = h[b], since = from.age - g.when[i];
           if (off[i] > 2.3 * S.life) continue;
           live++;
           const warm = g.all ? from.age * 1.5 - g.when[i] > 0 : since >= 0;
           if (!warm) continue;
           if (lit[i] <= 0) { const k = g.all ? .5 + .9 * h2 : .2; v[a] += nor[a] * k; v[b] += nor[b] * k; v[c] += nor[c] * k; }
           lit[i] = Math.min(1, lit[i] + dt * 14);
-          const ox = (h1 - .5) * S.mess, oy = (h2 - .5) * S.mess, oz = (h3 - .5) * S.mess;
-          if (off[i] < 0) {
-            const rx = rest[a] - from.at[0], ry = rest[b] - from.at[1], rz = rest[c] - from.at[2], far = Math.hypot(rx, ry, rz);
-            if (g.all) {
-              if (since > 0) {
-                // It breaks off by itself, with a share of the blow of its own. The lighter the point, the faster it runs out along its row.
-                const stay = fract(h2 * 7.3 + h1 * 3.1) >= S.loose, P = stay ? .06 : S.power, blow = P * S.blow * (.15 + .75 * h1 * h1), out = P * S.open * (.6 + 2.2 * h2) / (far + .2), row = P * Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
-                v[a] += from.way[0] * blow + rx * out + ox * 1.6 * P + from.sort[0] * row; v[b] += from.way[1] * blow + ry * out + oy * 1.6 * P + from.sort[1] * row; v[c] += from.way[2] * blow + rz * out + oz * 1.6 * P + from.sort[2] * row;
-                off[i] = 0;
-              }
-            } else {
-              const s = g.strand[i], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + S.stagger * h2), core = far < S.core;
-              if ((core || since > last) && fract(h2 * 7.3 + h1 * 3.1) >= S.loose) {
-                // This one does not burst: it lets go and drops.
-                v[a] = v[a] * .5 + ox * .25; v[b] *= .7; v[c] = v[c] * .5 + oz * .25 - from.way[2] * .12;
-                off[i] = 0;
-              } else if (core || since > last) {
-                // The middle bursts under the bullet, a strand when it has run out: each point its own way, mostly back towards the shot.
-                let wx = ox + nor[a] * .35 - from.way[0] * S.back, wy = oy + nor[b] * .35 - from.way[1] * S.back, wz = oz + nor[c] * .35 - from.way[2] * S.back;
-                const k = S.power * (1.6 * Math.min(1, S.burst) + (core ? S.pop : S.burst) * h1) / (Math.hypot(wx, wy, wz) || 1), row = S.power * S.side * light * h3;
-                v[a] = v[a] * .4 + wx * k + from.sort[0] * row; v[b] = v[b] * .4 + wy * k + from.sort[1] * row + S.power * S.lift * (.9 + 1.6 * h3); v[c] = v[c] * .4 + wz * k + from.sort[2] * row;
-                off[i] = 0;
-              } else if (since < slow) {
-                // Not yet: a bad picture, its rows slip sideways and spring back.
-                const slip = (hash(Math.floor(rest[b] * 40), tick, 2) - .5) * S.slip;
-                v[a] += ((rest[a] + nor[a] * .015 + slip - x[a]) * 500 - v[a] * 22) * dt; v[b] += ((rest[b] + nor[b] * .015 - x[b]) * 500 - v[b] * 22) * dt; v[c] += ((rest[c] + nor[c] * .015 - x[c]) * 500 - v[c] * 22) * dt;
-              } else {
-                // Slowly over the skin towards the shot, so that the strands stay before the plastic below them.
-                const k = 1 - Math.exp(-14 * dt), down = -(.35 + 1.5 * s) * S.flow * Math.min(1, (since - slow) * 3.5) * (.8 + .4 * h1);
-                v[a] += (Math.sin(x[b] * 13 + s * 40) * S.sway - from.way[0] * .16 - v[a]) * k; v[b] += (down - from.way[1] * .16 - v[b]) * k; v[c] += (-from.way[2] * .16 - v[c]) * k;
-              }
-            }
-          } else {
-            off[i] += dt;
-            if (wind && off[i] > .05) {
-              // The pointer goes through the loose points and takes them along.
-              const px = x[a] - wind.from[0], py = x[b] - wind.from[1], pz = x[c] - wind.from[2], t = px * wind.way[0] + py * wind.way[1] + pz * wind.way[2];
-              const qx = px - wind.way[0] * t, qy = py - wind.way[1] * t, qz = pz - wind.way[2] * t, q = Math.hypot(qx, qy, qz), near = Math.min(1, Math.max(0, 1 - q / .45) * 30 * dt);
-              if (near > 0) { const k = 2.5 * wind.speed / (wind.speed + 2) / (q + .1); v[a] += (wind.push[0] + qx * k - v[a]) * near; v[b] += (wind.push[1] + qy * k - v[b]) * near; v[c] += (wind.push[2] + qz * k - v[c]) * near; }
-            }
-          }
-          if (off[i] >= 0) {
-            // First it runs out flat, as a line of the picture; then it is a small thing that falls.
-            v[b] -= S.fall * smooth(.12, .5, off[i]) * dt;
-            const w = S.swirl * dt, X = x[a], Y = x[b], Z = x[c];
-            v[a] += Math.sin(Y * 5.1 + time * 2.3 + (h1 - .5) * 3) * Math.cos(Z * 3.7 - time * 1.7) * w; v[b] += Math.sin(Z * 5.1 + time * 2.3 + (h2 - .5) * 3) * Math.cos(X * 3.7 - time * 1.7) * w; v[c] += Math.sin(X * 5.1 + time * 2.3 + (h3 - .5) * 3) * Math.cos(Y * 3.7 - time * 1.7) * w;
-            v[a] *= calm; v[b] *= calm; v[c] *= calm;
-            // Nothing flies further from the hit than there is room: the air gets thick there.
-            const ex = X - rest[a], ey = Math.max(0, Y - rest[b]), ez = Z - rest[c], over = Math.hypot(ex, ey, ez) / S.room - .6;
-            if (over > 0) { const k = Math.exp(-14 * over * dt); v[a] *= k; v[c] *= k; if (v[b] > 0) v[b] *= k; }
-          }
+          if (off[i] < 0) { if (g.all) blast(g, i, from, S, since); else pour(g, i, from, S, since, dt, tick); }
+          else { off[i] += dt; if (wind && off[i] > .05) blown(g, i, wind, dt); }
+          if (off[i] >= 0) air(g, i, S, dt, time, calm);
           x[a] += v[a] * dt; x[b] += v[b] * dt; x[c] += v[c] * dt;
-          if (off[i] >= 0 && x[b] < .02) { x[b] = .02; v[b] = Math.abs(v[b]) * S.bounce * (.55 + .9 * h2); v[a] *= .8; v[c] *= .8; }
+          if (off[i] >= 0) land(g, i, S);
         }
         g.live = live;
       }
       groups = groups.filter(g => g.live);
     }
 
-    /// For the picture, 9 numbers a point: place, speed, light, width, and its own number: which of three colours, and a share of 1. Returns how many points there are.
+    /// For the picture, 10 numbers a point: place, speed, light, width, its own number (which of three colours, and a share of 1), and how hot it is (below zero: a point from inside a full soldier, less one). Returns how many points there are.
     function fill(S, out) {
       let k = 0;
       for (const g of groups) for (let i = 0; i < g.n; i++) {
-        const o = g.off[i], h = g.h[i * 3]; if (g.lit[i] <= 0) continue;
-        const left = o < 0 ? 1 : 1 - smooth(.75 + .8 * h, 1.15 + 1.1 * h, o / S.life); if (left <= 0) continue;
-        if ((k + 1) * 9 > out.length) return k;
+        if (g.lit[i] <= 0) continue;
+        const more = left(g, i, S); if (more <= 0) continue;
+        if ((k + 1) * 10 > out.length) return k;
         // Halftone: the lighter, the larger.
-        const wide = .015 * (1 - S.halftone + S.halftone * Math.sqrt(g.tone[i])) * S.size * (g.pitch / .021) * g.lit[i] * left * 1.1;
-        const j = k++ * 9, a = i * 3;
-        out[j] = g.x[a]; out[j + 1] = g.x[a + 1]; out[j + 2] = g.x[a + 2]; out[j + 3] = g.v[a]; out[j + 4] = g.v[a + 1]; out[j + 5] = g.v[a + 2]; out[j + 6] = g.tone[i]; out[j + 7] = wide; out[j + 8] = i % 3 + g.h[a + 1] * .99;
+        const wide = .015 * (1 - S.halftone + S.halftone * Math.sqrt(g.tone[i])) * S.size * (g.pitch / .021) * g.lit[i] * more * 1.1;
+        const j = k++ * 10, a = i * 3;
+        out[j] = g.x[a]; out[j + 1] = g.x[a + 1]; out[j + 2] = g.x[a + 2]; out[j + 3] = g.v[a]; out[j + 4] = g.v[a + 1]; out[j + 5] = g.v[a + 2]; out[j + 6] = g.tone[i]; out[j + 7] = wide; out[j + 8] = i % 3 + g.h[a + 1] * .99; out[j + 9] = 0;
       }
       return k;
     }
@@ -247,5 +261,189 @@
     }
     return { shape, shoot, shatter, step, fill, pick, get holes() { return holes; }, get whole() { return whole; }, get groups() { return groups; }, get busy() { return groups.length > 0; } };
   }
-  root.ToyLab = { POSES, HOLES, defaults, colours, read, rows, tone, Toy, norm };
+  // ---------- the soldier that is points through and through ----------
+  /// Fills a figure: the rows of its skin, and inside a grid packed like oranges. Every point knows its neighbours, how deep it lies and
+  /// whether it stands on the ground through them.
+  function stuff(shape, grain) {
+    const skin = rows(shape, 60000, grain).list, { at, tris } = shape, list = [], cols = new Map(), px = grain * 1.12, pz = px * .8660254, py = px * .8164966;
+    // Upright lines through the figure: between the two times a line meets the skin it is inside.
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = tris[t] * 3, b = tris[t + 1] * 3, c = tris[t + 2] * 3, bx = at[b] - at[a], bz = at[b + 2] - at[a + 2], cx = at[c] - at[a], cz = at[c + 2] - at[a + 2], area = bx * cz - bz * cx;
+      if (Math.abs(area) < 1e-10) continue;
+      const z0 = at[a + 2] + Math.min(0, bz, cz), z1 = at[a + 2] + Math.max(0, bz, cz), x0 = at[a] + Math.min(0, bx, cx), x1 = at[a] + Math.max(0, bx, cx);
+      for (let r = Math.ceil(z0 / pz * 2); r * pz / 2 <= z1; r++) for (let q = Math.ceil(x0 / px * 2); q * px / 2 <= x1; q++) {
+        // Off the corners of the mesh by a hair, so that a line never runs along an edge.
+        const X = q * px / 2 + 1.31e-5 - at[a], Z = r * pz / 2 + 2.17e-5 - at[a + 2], u = (X * cz - Z * cx) / area, w = (bx * Z - bz * X) / area;
+        if (u < 0 || w < 0 || u + w >= 1) continue;
+        const key = r * 4096 + q; if (!cols.has(key)) cols.set(key, []); cols.get(key).push([at[a + 1] + u * (at[b + 1] - at[a + 1]) + w * (at[c + 1] - at[a + 1]), Math.sign(area)]);
+      }
+    }
+    const inside = [];
+    for (const [key, cross] of cols) {
+      const q = ((key + 2048) % 4096 + 4096) % 4096 - 2048, r = (key - q) / 4096; cross.sort((a, b) => a[0] - b[0]);
+      let turns = 0;
+      for (let k = 0; k + 1 < cross.length; k++) {
+        turns += cross[k][1]; if (!turns) continue;
+        for (let l = Math.ceil(cross[k][0] / py); l * py < cross[k + 1][0]; l++) {
+          // Layer upon layer, each in the hollows of the one below. Lines are half a step apart: each layer uses those that are its own.
+          const odd = l & 1, row = r - odd; if (row & 1) continue; const half = (row >> 1) & 1; if ((q - odd - half) & 1) continue;
+          inside.push([q * px / 2, l * py, r * pz / 2]);
+        }
+      }
+    }
+    const cell = grain * 1.9, grid = new Map(), id = (x, y, z) => (Math.floor(x / cell) + 128) * 65536 + (Math.floor(y / cell) + 128) * 256 + Math.floor(z / cell) + 128;
+    const near = (x, y, z, r, take) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const n of grid.get(id(x + i * cell, y + j * cell, z + k * cell)) || []) { const o = n * 6, d = Math.hypot(list[o] - x, list[o + 1] - y, list[o + 2] - z); if (d < r && take(n, d)) return true; } return false; };
+    const add = (...p) => { const n = list.length / 6, key = id(p[0], p[1], p[2]); list.push(...p); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(n); };
+    // Where the skin folds the rows of two sides meet: not two points in one place.
+    for (let i = 0; i < skin.length; i += 6) if (!near(skin[i], skin[i + 1], skin[i + 2], grain * .5, () => true)) add(...skin.slice(i, i + 6));
+    const outer = list.length / 6;
+    for (const p of inside) if (!near(...p, grain * .72, n => n < outer)) add(...p, 0, 0, 0);
+    const n = list.length / 6, next = Array.from({ length: n }, () => []);
+    for (let i = 0; i < n; i++) near(list[i * 6], list[i * 6 + 1], list[i * 6 + 2], cell, j => { if (j !== i) next[i].push(j); });
+    // How many points lie over it, up to the skin.
+    const depth = new Int16Array(n).fill(-1); let ring = []; for (let i = 0; i < outer; i++) { depth[i] = 0; ring.push(i); }
+    while (ring.length) { const more = []; for (const i of ring) for (const j of next[i]) if (depth[j] < 0) { depth[j] = depth[i] + 1; more.push(j); } ring = more; }
+    let low = Infinity; for (let i = 0; i < n; i++) low = Math.min(low, list[i * 6 + 1]);
+    const feet = []; for (let i = 0; i < n; i++) if (list[i * 6 + 1] < low + .05) feet.push(i);
+    const full = { list, n, outer, next, depth, feet, grain };
+    // A strap or a barrel that hangs in the air by a hair is tied to what is next to it.
+    for (let tries = 0; tries < 40; tries++) {
+      const held = holds(full, null), out = held.indexOf(0); if (out < 0) break;
+      const part = [out], seen = new Set(part); for (let k = 0; k < part.length; k++) for (const j of next[part[k]]) if (!seen.has(j)) { seen.add(j); part.push(j); }
+      let best = Infinity, tie = null;
+      for (let k = 0; k < part.length; k += Math.ceil(part.length / 60)) for (let j = 0; j < n; j++) if (held[j]) { const a = part[k] * 6, b = j * 6, d = Math.hypot(list[a] - list[b], list[a + 1] - list[b + 1], list[a + 2] - list[b + 2]); if (d < best) { best = d; tie = [part[k], j]; } }
+      if (!tie) break; next[tie[0]].push(tie[1]); next[tie[1]].push(tie[0]);
+    }
+    return full;
+  }
+  /// Which points still stand on the ground, through those that are left.
+  function holds(full, gone) {
+    const held = new Uint8Array(full.n), way = []; for (const i of full.feet) if (!gone?.[i]) { held[i] = 1; way.push(i); }
+    while (way.length) for (const j of full.next[way.pop()]) if (!held[j] && !gone?.[j]) { held[j] = 1; way.push(j); }
+    return held;
+  }
+
+  /// Filled once per fineness; the last three are kept.
+  function fullOf(shape, grain) {
+    const kept = shape.full ??= new Map(); if (!kept.has(grain)) { if (kept.size > 2) kept.delete(kept.keys().next().value); kept.set(grain, stuff(shape, grain)); }
+    return kept.get(grain);
+  }
+
+  /// Every point stands in its place on a spring. A hit sends a wave through all of them, takes a bite out, and what then hangs in the air falls.
+  function Solid(shape, S0) {
+    const full = fullOf(shape, S0.grain), { list, n, next, outer } = full, f = () => new Float32Array(n);
+    const g = { n, rest: new Float32Array(n * 3), nor: new Float32Array(n * 3), x: new Float32Array(n * 3), v: new Float32Array(n * 3), off: f().fill(-1), tone: f(), h: new Float32Array(n * 3), when: f().fill(1e9), strand: f(), deep: f(), hot: f(), bare: f() };
+    // gone: no longer part of the soldier. why: the hit, or what else frees it. shown: it lies open now.
+    const gone = new Uint8Array(n), shown = new Uint8Array(n), why = new Array(n).fill(null), holes = []; let whole = null, waves = [], time = 0, moving = 1, loose = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 6, a = i * 3, [x, y, z] = [list[o], list[o + 1], list[o + 2]];
+      for (let k = 0; k < 3; k++) { g.rest[a + k] = g.x[a + k] = list[o + k]; g.nor[a + k] = list[o + 3 + k]; }
+      g.h[a] = hash(x * 3.7 + 1, z, y); g.h[a + 1] = hash(x + 1.7, y + 2.7, z + 1.7); g.h[a + 2] = hash(z + 3.1, x + 3.1, y + 4.1);
+      g.tone[i] = i < outer ? tone(list[o + 3], list[o + 4], list[o + 5]) : 0;
+      if (i < outer) shown[i] = g.bare[i] = 1;
+    }
+    /// It is no longer part of the soldier: from when seconds on 'from' moves it. What comes from inside shines by itself.
+    function free(i, from, when) { gone[i] = 1; why[i] = from; g.when[i] = when; if (!shown[i]) { shown[i] = 1; g.tone[i] = .35 + .5 * g.h[i * 3 + 2]; } }
+    /// What lies next to a gap is seen from now on, lit from the side of the gap, and glows for a moment.
+    function bare() {
+      for (let i = 0; i < n; i++) {
+        if (gone[i] || shown[i]) continue;
+        let x = 0, y = 0, z = 0; for (const j of next[i]) if (gone[j]) { x += g.rest[j * 3] - g.rest[i * 3]; y += g.rest[j * 3 + 1] - g.rest[i * 3 + 1]; z += g.rest[j * 3 + 2] - g.rest[i * 3 + 2]; }
+        const l = Math.hypot(x, y, z); if (!l) continue;
+        shown[i] = 1; g.hot[i] = 1; g.tone[i] = tone(x / l, y / l, z / l);
+      }
+    }
+
+    function shoot(S, at, way, sort) {
+      if (whole) return false;
+      const h = { at, way, sort, age: 0, melt: S.bite, run: S.run, drip: S.drip, wave: S.wave, open: 0 }; holes.push(h); waves.push(h);
+      for (let i = 0; i < n; i++) {
+        if (gone[i]) continue;
+        const a = i * 3, x = g.rest[a], y = g.rest[a + 1], z = g.rest[a + 2], q = drop(h, x, y, z);
+        if (q.out < 0) {
+          free(i, h, q.d / h.run); g.deep[i] = Math.max(0, (x - at[0]) * way[0] + (y - at[1]) * way[1] + (z - at[2]) * way[2]);
+          g.strand[i] = hash(Math.floor(x * S.strands + Math.sin(y * 9) * .9), Math.floor(z * 12), holes.length * 7 + 2);
+        } else if (q.out < .09 * S.crumble && g.h[a + 2] < S.crumble * .7 * (1 - q.out / (.09 * S.crumble))) {
+          // The edge does not hold: one after the other comes loose.
+          const own = { age: 0, drop: true, way }; free(i, own, .25 + 1.6 * g.h[a + 1] * (1 + S.stagger)); waves.push(own);
+        }
+      }
+      // What no longer stands on anything comes down in one piece, tips over and goes to bits on the ground.
+      const held = holds(full, gone), cut = []; let stand = 0; for (let i = 0; i < n; i++) if (held[i]) stand++; else if (!gone[i]) cut.push(i);
+      if (cut.length) {
+        const mid = [0, 1, 2].map(k => cut.reduce((s, i) => s + g.rest[i * 3 + k], 0) / cut.length), part = { age: 0, drop: true, way, mid }; waves.push(part);
+        for (const i of cut) free(i, part, .3 + .12 * g.h[i * 3] * S.stagger);
+      }
+      bare(); moving = 1;
+      if (stand < n * S.hold) shatter(S, at, way, sort);
+      return !!whole;
+    }
+    function shatter(S, at, way, sort) {
+      if (whole) return;
+      whole = { at, way, sort, age: 0, run: S.crack, all: true };
+      for (let i = 0; i < n; i++) if (!gone[i]) { const a = i * 3; if (!shown[i]) g.hot[i] = .4; free(i, whole, Math.hypot(g.rest[a] - at[0], g.rest[a + 1] - at[1], g.rest[a + 2] - at[2]) / S.crack); }
+      moving = 1;
+    }
+
+    /// hand: {at, push}: where the pointer touches the soldier and how fast it goes there.
+    function step(S, dt, wind, hand) {
+      time += dt; const calm = Math.exp(-S.drag * dt), tick = Math.floor(time * 9), k = 420 * S.stiff, damp = Math.exp(-(3 + 26 * (1 - S.wobble)) * dt), cool = Math.exp(-1.6 * dt), { rest, x, v, off, h } = g;
+      const was = waves.map(w => w.age); for (const w of waves) w.age += dt; if (whole) whole.age += dt;
+      const live = waves.map((w, i) => [w, was[i] * S.spread, w.age * S.spread]).filter(([w, a]) => w.at && a < 3 && S.shock > 0); let most = 0; loose = 0;
+      for (let i = 0; i < n; i++) {
+        const a = i * 3, b = a + 1, c = a + 2; if (off[i] > 2.3 * S.life) continue;
+        if (shown[i]) g.bare[i] = Math.min(1, g.bare[i] + dt * 5); g.hot[i] = i < outer ? g.hot[i] * cool : g.hot[i] + (.02 - g.hot[i]) * (1 - cool);
+        const from = why[i], since = from ? from.age - g.when[i] : -1;
+        if (off[i] < 0 && since >= 0 && !from.drop && !from.all) pour(g, i, from, S, since, dt, tick);
+        else if (off[i] < 0 && since > 0) {
+          if (from.all) blast(g, i, from, S, since);
+          else {
+            if (from.mid) { const tip = 1.1, rx = x[a] - from.mid[0], ry = x[b] - from.mid[1], rz = x[c] - from.mid[2], ax = from.way[2], az = -from.way[0]; v[a] += tip * -az * ry + from.way[0] * .5; v[b] += tip * (az * rx - ax * rz); v[c] += tip * ax * ry + from.way[2] * .5; }
+            else { v[a] += (h[a] - .5) * .3 - from.way[0] * .25; v[c] += (h[c] - .5) * .3 - from.way[2] * .25; }
+            off[i] = 0;
+          }
+        } else if (off[i] < 0) {
+          // It stands: a spring holds it, the wave of a hit and the pointer push it, and it is never quite still.
+          for (const [w, r0, r1] of live) {
+            const rx = rest[a] - w.at[0], ry = rest[b] - w.at[1], rz = rest[c] - w.at[2], d = Math.hypot(rx, ry, rz); if (d < r0 || d >= r1) continue;
+            const p = S.shock * 1.5 * Math.exp(-d * 1.7), o = .7 * p / (d + .05); v[a] += rx * o + w.way[0] * p; v[b] += ry * o + w.way[1] * p; v[c] += rz * o + w.way[2] * p;
+          }
+          if (hand && S.touch > 0) {
+            const px = x[a] - hand.at[0], py = x[b] - hand.at[1], pz = x[c] - hand.at[2], d = Math.hypot(px, py, pz), near = 1 - d / .24;
+            if (near > 0) { const p = near * S.touch * dt, o = 70 / (d + .03); v[a] += (px * o + hand.push[0] * 26) * p; v[b] += (py * o + hand.push[1] * 26) * p; v[c] += (pz * o + hand.push[2] * 26) * p; }
+          }
+          const life = S.breathe * .012, ex = rest[a] + life * Math.sin(rest[b] * 9 + time * 1.9 + h[a]), ey = rest[b] + life * .6 * Math.sin(rest[c] * 11 + rest[a] * 7 + time * 1.4 + h[b]), ez = rest[c] + life * Math.sin(rest[b] * 7 - time * 1.6 + rest[a] * 5 + h[c]);
+          v[a] = (v[a] + (ex - x[a]) * k * dt) * damp; v[b] = (v[b] + (ey - x[b]) * k * dt) * damp; v[c] = (v[c] + (ez - x[c]) * k * dt) * damp;
+          most = Math.max(most, Math.abs(v[a]) + Math.abs(v[b]) + Math.abs(v[c]));
+        } else { off[i] += dt; if (wind && off[i] > .05) blown(g, i, wind, dt); }
+        if (gone[i]) loose++;
+        if (off[i] >= 0) air(g, i, S, dt, time, calm);
+        x[a] += v[a] * dt; x[b] += v[b] * dt; x[c] += v[c] * dt;
+        if (off[i] >= 0) land(g, i, S);
+      }
+      moving = most; waves = waves.filter(w => w.age < 12);
+    }
+    function fill(S, out) {
+      let k = 0;
+      for (let i = 0; i < n && (k + 1) * 10 <= out.length; i++) {
+        const more = left(g, i, S); if (more <= 0) continue;
+        const a = i * 3, deep = i >= outer, open = g.bare[i];
+        // Inside there is a light of its own, dim until something opens the soldier.
+        const light = deep ? S.inner * (.04 + (.1 + .6 * g.tone[i]) * open) : g.tone[i] ** 1.4, wide = S.grain * .54 * (deep ? .85 : 1 - S.halftone + S.halftone * Math.sqrt(light)) * S.size * more, j = k++ * 10;
+        out[j] = g.x[a]; out[j + 1] = g.x[a + 1]; out[j + 2] = g.x[a + 2]; out[j + 3] = g.v[a]; out[j + 4] = g.v[a + 1]; out[j + 5] = g.v[a + 2]; out[j + 6] = light; out[j + 7] = wide; out[j + 8] = i % 3 + g.h[a + 1] * .99; out[j + 9] = deep ? -1 - g.hot[i] * open : g.hot[i];
+      }
+      return k;
+    }
+    /// The first point on a line that still stands, or null.
+    function pick(from, way) {
+      if (whole) return null; let best = Infinity, hit = null; const r = S0.grain * .8, { x } = g;
+      for (let i = 0; i < n; i++) {
+        if (gone[i]) continue; const a = i * 3, px = x[a] - from[0], py = x[a + 1] - from[1], pz = x[a + 2] - from[2], t = px * way[0] + py * way[1] + pz * way[2];
+        if (t > 0 && t < best && px * px + py * py + pz * pz - t * t < r * r) { best = t; hit = [x[a], x[a + 1], x[a + 2]]; }
+      }
+      return hit;
+    }
+    return { solid: true, shape, full, shoot, shatter, step, fill, pick, gone, points: g, holes, get whole() { return whole; }, get moving() { return moving > .02; }, get busy() { return loose > 0; }, get left() { let k = 0; for (let i = 0; i < n; i++) k += !gone[i]; return k / n; } };
+  }
+  root.ToyLab = { POSES, HOLES, defaults, colours, read, rows, stuff, holds, tone, Toy, Solid, norm };
 })(globalThis);

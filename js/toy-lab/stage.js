@@ -31,8 +31,8 @@ void main(){
   if(!gl_FrontFacing){ body=body*.22+warm*.08; shine=vec3(0); fresnel=0.; }
   body+=warm*hot*heat;
   o=vec4(day>0?body*1.1+shine+vec3(.12,.24,.17)*fresnel:body+shine+vec3(.08,.15,.11)*fresnel,1);
-}`, DOT_V = HEAD + `layout(location=0) in vec3 pos; layout(location=1) in vec3 vel; layout(location=2) in vec3 own;
-uniform mat4 vp; uniform vec3 eye,deep,mid,high; uniform float streak,longest,light,split,vary; out vec2 disc; flat out vec3 col;
+}`, DOT_V = HEAD + `layout(location=0) in vec3 pos; layout(location=1) in vec3 vel; layout(location=2) in vec4 own;
+uniform mat4 vp; uniform vec3 eye,deep,mid,high,warm,inside; uniform float streak,longest,light,split,vary; out vec2 disc; flat out vec3 col;
 void main(){
   float tone=own.x,wide=own.y; vec3 to=eye-pos; float d=length(to);
   wide=wide>.0003?max(wide,d*.0008):0.; wide*=smoothstep(.25,.7,d);
@@ -46,6 +46,9 @@ void main(){
   vec3 p=mix(mix(deep,mid,smoothstep(.02,.42,tone)),high,smoothstep(.36,.9,tone)); int gun=int(own.z); float h=fract(own.z)*6.2832;
   p*=mix(vec3(1),gun==0?vec3(1.35,.72,.95):gun==1?vec3(.72,1.18,1.05):vec3(.92,.95,1.25),split);
   p*=mix(vec3(1),1.+.95*cos(h+vec3(0,2.1,4.2)),vary);
+  p=mix(p,warm*2.2,(own.w<0.?-1.-own.w:own.w)*.8);
+  // Inside, one colour from dark to light.
+  if(own.w<0.) p=mix(mix(deep*.7,inside*(.1+1.3*tone),smoothstep(.04,.2,tone)),high,smoothstep(.6,1.2,tone)*.6);
   col=max(p,0.)*light*1.1; gl_Position=vp*vec4(ws,1);
 }`, DOT_F = HEAD + `in vec2 disc; flat in vec3 col; out vec4 o;
 void main(){ float r=length(disc),soft=max(fwidth(r),.001),cover=clamp((1.-r)/soft+.5,0.,1.); if(cover<.05) discard; o=vec4(col*(.72+.5*max(0.,1.-r*r)),cover); }`,
@@ -85,10 +88,10 @@ void main(){ vec3 c=vec3(0);
     };
     const body = program(BODY_V, BODY_F), dots = program(DOT_V, DOT_F), post = program(QUAD, POST);
     const none = gl.createVertexArray(), bodyVao = gl.createVertexArray(), dotVao = gl.createVertexArray(), bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), dotBuf = gl.createBuffer();
-    const cloud = new Float32Array(9 * 40000), folds = gl.createTexture();
+    const cloud = new Float32Array(10 * 80000), folds = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, folds); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 255, 128, 255]));
     gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferData(gl.ARRAY_BUFFER, cloud.byteLength, gl.DYNAMIC_DRAW);
-    [[3, 0], [3, 3], [3, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o * 4); gl.vertexAttribDivisor(i, 1); });
+    [[3, 0], [3, 3], [4, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o * 4); gl.vertexAttribDivisor(i, 1); });
     gl.bindVertexArray(null);
     let count = 0, W = 0, H = 0, ms, scene, chain = [];
     const target = (w, h) => {
@@ -141,7 +144,7 @@ void main(){ vec3 c=vec3(0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, ms.f); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.frontFace(gl.CW);
         gl.clearColor(...ground, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const whole = toy?.whole, n = toy ? toy.fill(S, cloud) : 0;
-        if (toy && !(whole && whole.age * whole.run > 4)) {
+        if (toy && !toy.solid && !(whole && whole.age * whole.run > 4)) {
           const u = body.u; gl.useProgram(body.p); gl.bindVertexArray(bodyVao);
           gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); gl.uniform3fv(u('up0'), y); gl.uniform3fv(u('paint'), rgb(S.paint)); gl.uniform3fv(u('warm'), rgb(S.warm));
           gl.uniform1i(u('day'), day); gl.uniform1i(u('holes'), toy.holes.length); gl.uniform1f(u('rim'), S.rim); gl.uniform1f(u('heat'), S.heat); gl.uniform1f(u('crack'), whole ? whole.run : 1);
@@ -151,8 +154,8 @@ void main(){ vec3 c=vec3(0);
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
         }
         if (n) {
-          const u = dots.u; gl.useProgram(dots.p); gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cloud, 0, n * 9);
-          gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); const drawn = ToyLab.colours(S); for (const k in drawn) gl.uniform3fv(u(k), drawn[k]); for (const k of ['streak', 'longest', 'light', 'split', 'vary']) gl.uniform1f(u(k), S[k]);
+          const u = dots.u; gl.useProgram(dots.p); gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cloud, 0, n * 10);
+          gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); gl.uniform3f(u('warm'), S.warm.r * S.heat, S.warm.g * S.heat, S.warm.b * S.heat); const drawn = ToyLab.colours(S); for (const k in drawn) gl.uniform3fv(u(k), drawn[k]); for (const k of ['streak', 'longest', 'light', 'split', 'vary']) gl.uniform1f(u(k), S[k]);
           gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         }
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.f);
