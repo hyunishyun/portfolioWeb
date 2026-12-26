@@ -71,7 +71,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 @media(max-width:760px){body,body.wide{grid-template:48% minmax(0,1fr)/minmax(0,1fr)}body.wide{grid-template-rows:minmax(0,1fr) 0}#deck{padding:0 12px 8px}#deck .row{gap:6px 12px}#deck .row>div:first-child,#deck .row>div:last-child{gap:0}#deck .row>div:last-child{order:1}#deck .sw{order:2}#deck .sw button{min-height:38px;padding:0 8px;font-size:13px}#deck .i{width:56px;grid-template-rows:42px auto}#deck .k{width:42px;height:42px}#panel{padding:16px 16px 36px;border-left:0;border-top:1px solid var(--hair)}h1{font-size:24px}}
 #deck .i{width:56px}
 .swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.swatches button{min-height:44px;font:700 13px/1.2 Helvetica,"Helvetica Neue",Arial,sans-serif;color:var(--fog);text-align:left}.swatches i{display:block;height:20px;margin-bottom:4px;outline:1px solid var(--edge);outline-offset:-1px}.swatches button:hover{color:var(--pearl)}.swatches button:focus-visible{outline:2px solid var(--pearl);outline-offset:3px}.sub{margin:18px 0 0;font-size:14px;color:var(--fog)}
-#main{border-top:0!important;margin-top:0!important;padding-top:4px!important}
+#kind{border-top:0!important;margin-top:0!important;padding-top:4px!important}#full{margin-top:12px}#full button{flex:1}
 #poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}#poses button{padding:0 2px}
 /* A phone: the soldier gets the room, the buttons one row that slides. */
 @media(max-width:760px){body,body.wide{grid-template:54% minmax(0,1fr)/minmax(0,1fr)}body.wide{grid-template-rows:minmax(0,1fr) 0}#deck{padding:6px 0}#deck .row{flex-wrap:nowrap;overflow-x:auto;padding:0 12px;scrollbar-width:none}#deck .row>*{flex:none}#deck .row>div:last-child,#deck .sw{order:0}#starts,#poses{display:flex;flex-wrap:nowrap;overflow-x:auto;margin-left:-16px;margin-right:-16px;padding:0 16px 4px;scrollbar-width:none}#starts button,#poses button{flex:none;padding:0 14px}#say{font-size:13px}#panel{padding-top:4px}#panel h1{font-size:20px;margin:0 0 4px}.home{float:right;margin:0;padding:4px 0}.swatches{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -83,6 +83,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div class="sw" id="ground" role="group" aria-label="Background"><button data-v="night" aria-pressed="true">Night</button><button data-v="dusk" aria-pressed="false">Tunnel</button><button data-v="white" aria-pressed="false">White</button></div>
 <div><button id="auto" data-i="check_box_outline_blank check_box_on" aria-pressed="true" aria-label="Play your hits again after each change">Auto</button><button id="front" data-i="home">Front</button></div></div></div></main>
 <aside id="panel"><a class="home" href="breakable.html#toy-lab">Back to the devlog</a><h1>Toy soldier lab</h1>
+<section id="kind"><h2>What it is made of</h2><div class="sw" id="full" role="group" aria-label="What the soldier is made of"><button data-v="1" aria-pressed="false">Points, inside too</button><button data-v="0" aria-pressed="true">Plastic shell</button></div></section>
 <section id="main"></section>
 <section id="colour"></section>
 <section><h2>Undo and compare</h2><div class="row" id="tools" style="margin-top:12px"><button id="undo" class="stroke" data-i="arrow_back">Undo</button><button id="redo" class="stroke" data-i="arrow_forward">Redo</button><button id="hold" data-i="star star_on" aria-pressed="false" aria-label="Hold to see the original">Original</button><button id="reset" class="danger" data-i="cancel">Reset all</button></div>
@@ -97,12 +98,12 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div class="in"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load" class="main" data-i="login" aria-label="Load the pasted settings">Load</button></div><p id="note" role="status"></p></section>
 <p id="credit">Icons: Material Symbols by Google, Apache 2.0. Button shapes adapted from <a href="https://www.figma.com/design/ePowOgk20mrdpsi4bPF3zB">Sci-fi UI Kit (Free)</a> by Duaa Almahyani, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="../js/toy-lab/toy.js?v=2"></script><script src="../js/toy-lab/stage.js?v=2"></script><script src="../js/burst-lab/icons.js?v=2"></script>
+<script src="../js/toy-lab/toy.js?v=3"></script><script src="../js/toy-lab/stage.js?v=3"></script><script src="../js/burst-lab/icons.js?v=2"></script>
 <script>
 {
-const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'toy-lab-2', OLD = 'toy-lab-1', { POSES, defaults, Toy, norm } = ToyLab, FILES = '../media/breakable/toy-lab/';
+const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'toy-lab-2', OLD = 'toy-lab-1', { POSES, defaults, Toy, Solid, norm } = ToyLab, FILES = '../media/breakable/toy-lab/';
 // key, name, what it does, least, most, step, shown as so many times the value
-const MAIN = [['power', 'Burst strength', 'In percent. 0 only drips, 45 is the start, 100 is wild', 0, 200, 1, 100], ['loose', 'How many burst', 'In percent. The others just drop', 0, 100, 1, 100], ['room', 'How far they fly', 'Metres from where they were', .2, 6, .1], ['stagger', 'One by one', '0: a strand bursts all at once. High: point after point, in seconds', 0, 3, .05], ['life', 'How long they live', '', .3, 5, .05], ['size', 'Point size', '', .2, 4, .05], ['points', 'Number of points', 'The most for one hit', 100, 5000, 50]];
+const MAIN = [['power', 'Burst strength', 'In percent. 0 only drips, 45 is the start, 100 is wild', 0, 200, 1, 100], ['loose', 'How many burst', 'In percent. The others just drop', 0, 100, 1, 100], ['room', 'How far they fly', 'Metres from where they were', .2, 6, .1], ['stagger', 'One by one', '0: a strand bursts all at once. High: point after point, in seconds', 0, 3, .05], ['life', 'How long they live', '', .3, 5, .05], ['size', 'Point size', '', .2, 4, .05], ['points', 'Number of points', 'The most for one hit', 100, 5000, 50], ['grain', 'Space between points', 'In millimetres. Low: more and finer points, needs a faster computer', 18, 60, 1, 1000], ['touch', 'Touch', 'How far the points give way under the mouse', 0, 4, .05]];
 const TONES = [['hue', 'Turn the colours', 'Degrees round the colour wheel', -180, 180, 1], ['colour', 'Colour strength', '0 is grey', 0, 2.5, .05], ['own', 'Colour of the plastic', 'In percent: the points take on the soldier’s own colour', 0, 100, 1, 100], ['vary', 'Mixed colours', 'In percent: every point a colour of its own', 0, 100, 1, 100]];
 const TABS = {
   melt: ['Melt', [['melt', 'Hole size', 'How far the plastic melts round a hit, in centimetres', 4, 50, 1, 100], ['run', 'Melting speed', 'Metres a second', .2, 8, .1], ['drip', 'Drop shape', '0 is round, higher is drawn out downwards', 0, .8, .01], ['wave', 'Wavy edge', '', 0, 4, .1]]],
@@ -111,9 +112,12 @@ const TABS = {
   fly: ['Flight', [['fall', 'Gravity', 'Below zero the points float up', -6, 25, .1], ['drag', 'Air drag', 'High: bursts out and stops at once', 0, 8, .1], ['swirl', 'Swirl', 'Wind that turns in the air', 0, 40, .5], ['bounce', 'Bounce', 'On the ground', 0, 1, .05], ['stir', 'Pointer wind', 'Move the mouse through the loose points', 0, 2, .05]]],
   dots: ['Points', [['halftone', 'Halftone', 'High: dark points are small, light ones large', 0, 1, .01], ['streak', 'Streaks', 'How far a fast point is drawn into a line', 0, 150, 1, 1000], ['longest', 'Longest streak', 'In centimetres', 0, 200, 5, 100], ['split', 'Screen colours', 'Red, green and blue points side by side, like an old television', 0, 2, .05]]],
   light: ['Light', [['light', 'Brightness', '', .2, 4, .05], ['glow', 'Glow', 'On the dark backgrounds', 0, 2, .02], ['heat', 'Hot edge', 'Light round the hole', 0, 4, .05], ['rim', 'Edge width', 'In millimetres', 0, 150, 1, 1000]]],
+  body: ['Body', [['bite', 'Bite size', 'How much a hit takes out, in centimetres', 3, 40, 1, 100], ['crumble', 'Crumbling edge', 'How much comes loose round the hole, one after the other', 0, 3, .05], ['hold', 'Falls apart', 'When less than this much is left standing, in percent', 0, 95, 1, 100], ['inner', 'Light inside', 'What you see where it is open', 0, 2, .05], ['shock', 'Shock wave', 'How hard a hit shakes all the points', 0, 5, .05], ['spread', 'Wave speed', 'Metres a second', .5, 20, .5], ['stiff', 'Stiffness', 'Low: soft like jelly', .05, 3, .05], ['wobble', 'Wobble', 'High: it swings for a long time', 0, 1, .01], ['breathe', 'Breathing', 'The points are never quite still', 0, 5, .05]]],
   whole: ['Break', [['hits', 'Hits', 'The hit that breaks the whole soldier', 1, 12, 1], ['crack', 'Crack speed', 'How fast it runs through the soldier, metres a second', 1, 60, 1], ['blow', 'Blow', 'How hard the points are pushed', 0, 30, .5], ['open', 'Outwards', '', 0, 6, .1], ['sort', 'Sorting', 'The light points shoot out in lines to one side', 0, 30, .5], ['again', 'Next soldier', 'Seconds until a new one stands there', .5, 10, .5]]]
 };
-const COLOURS = [['deep', 'Dark points'], ['mid', 'Middle'], ['high', 'Light points'], ['warm', 'Hot edge'], ['paint', 'Plastic']], ALL = [...MAIN, ...TONES, ...Object.values(TABS).flatMap(t => t[1])];
+/// What only one of the two kinds of soldier has.
+const SHELL = ['points', 'melt', 'rim', 'hits'], FULL = ['grain', 'touch', ...TABS.body[1].map(s => s[0])], fits = k => !(look.full ? SHELL : FULL).includes(k), tabs = () => Object.entries(TABS).filter(([, t]) => t[1].some(s => fits(s[0])));
+const COLOURS = [['deep', 'Dark points'], ['mid', 'Middle'], ['high', 'Light points'], ['warm', 'Hot edge'], ['inside', 'Inside'], ['paint', 'Plastic']], ALL = [...MAIN, ...TONES, ...Object.values(TABS).flatMap(t => t[1])];
 const LIN = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, SRGB = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
 const hex = c => '#' + ['r', 'g', 'b'].map(k => Math.round(SRGB(Math.min(1, Math.max(0, c[k]))) * 255).toString(16).padStart(2, '0')).join('');
 const from = h => ({ r: LIN(parseInt(h.slice(1, 3), 16) / 255), g: LIN(parseInt(h.slice(3, 5), 16) / 255), b: LIN(parseInt(h.slice(5, 7), 16) / 255) });
@@ -121,7 +125,7 @@ const from = h => ({ r: LIN(parseInt(h.slice(1, 3), 16) / 255), g: LIN(parseInt(
 function clean(x) {
   const out = defaults();
   for (const [k, , , lo, hi, , f = 1] of ALL) if (Number.isFinite(x?.[k])) out[k] = Math.min(hi / f, Math.max(lo / f, x[k]));
-  out.hits = Math.round(out.hits);
+  out.hits = Math.round(out.hits); out.full = x?.full ? 1 : 0;
   for (const [k] of COLOURS) if (['r', 'g', 'b'].every(c => Number.isFinite(x?.[k]?.[c]))) for (const c of 'rgb') out[k][c] = Math.min(4, Math.max(0, x[k][c]));
   return out;
 }
@@ -135,11 +139,14 @@ const START = { Original: {},
   'No gravity': { ...WILD, fall: -.5, drag: 1.3, swirl: 13, life: 3.2, burst: 1.2, pop: 2, lift: 0, side: 1, flow: .25, stir: 1.2, blow: 3, sort: 3 },
   Dust: { ...WILD, points: 5000, size: .9, wait: .5, slip: .02, flow: .3, burst: 1, pop: 1.6, side: 6, swirl: 26, drag: 3.4, fall: 1.5, life: 2, streak: .02 },
   'Big dots': { ...WILD, power: .7, points: 300, size: 1.15, halftone: .9, streak: 0, slip: 0, melt: .26, wave: 0, fall: 14, bounce: .8, swirl: 0, life: 2, split: 0 },
+  Jelly: { full: 1, stiff: .12, wobble: .85, shock: 2.6, spread: 2.5, touch: 2, breathe: 1.2, crumble: .2, power: .3, bounce: .8 },
+  Sand: { full: 1, power: .05, loose: .2, crumble: 2.4, shock: .3, bite: .1, breathe: 0, swirl: .5, bounce: .1, streak: .01, life: 2.6, hold: .55, deep: from('#3a2408'), mid: from('#b98a4a'), high: from('#fff0cf'), warm: from('#e0b070'), inside: from('#8a5a2a') },
+  Lantern: { full: 1, inner: 1.6, heat: 1.6, crumble: 1.2, deep: from('#160604'), mid: from('#6a1c08'), high: from('#ffb45a'), warm: from('#ff7a20'), inside: from('#ff9a2a'), swirl: 10, fall: 3, life: 1.8, glow: .9 },
   Embers: { ...WILD, power: .6, deep: from('#5a0d02'), mid: from('#e2470c'), high: from('#ffd98a'), warm: from('#ff6a1a'), fall: -2.5, swirl: 16, drag: 2.2, life: 2, size: .8, split: .2, glow: 1.1, light: 1.4, points: 2600 } };
 
 /// Ready colours for the points: dark, middle, light, and the hot edge.
-const THEMES = { Lavender: null, Fire: ['#4a0c02', '#e2470c', '#ffd98a', '#ff6a1a'], Gold: ['#3a2204', '#c98a12', '#fff0b8', '#ffc23a'], Ice: ['#06283f', '#2f9fe0', '#e6fbff', '#7fd8ff'], Acid: ['#0d3305', '#5fd414', '#f2ffb0', '#b6ff3a'], Candy: ['#5a0a3c', '#ff4fa0', '#fff0c8', '#ff8ac6'], Ocean: ['#04213a', '#0f8f8f', '#c8ffe6', '#38e0c0'], Blood: ['#1f0203', '#a80a14', '#ff8a78', '#ff2a2a'], Silver: ['#1c1f24', '#8b939e', '#ffffff', '#dfe6f0'] };
-const themed = k => { const d = defaults(), t = THEMES[k]; return t ? { deep: from(t[0]), mid: from(t[1]), high: from(t[2]), warm: from(t[3]) } : { deep: d.deep, mid: d.mid, high: d.high, warm: d.warm }; };
+const THEMES = { Lavender: null, Fire: ['#4a0c02', '#e2470c', '#ffd98a', '#ff6a1a', '#ffb31a'], Gold: ['#3a2204', '#c98a12', '#fff0b8', '#ffc23a', '#d8401a'], Ice: ['#06283f', '#2f9fe0', '#e6fbff', '#7fd8ff', '#3a4bff'], Acid: ['#0d3305', '#5fd414', '#f2ffb0', '#b6ff3a', '#e81a9a'], Candy: ['#5a0a3c', '#ff4fa0', '#fff0c8', '#ff8ac6', '#35c8ff'], Ocean: ['#04213a', '#0f8f8f', '#c8ffe6', '#38e0c0', '#ff7a4a'], Blood: ['#1f0203', '#a80a14', '#ff8a78', '#ff2a2a', '#ff6a3a'], Silver: ['#1c1f24', '#8b939e', '#ffffff', '#dfe6f0', '#e02a2a'] };
+const themed = k => { const d = defaults(), t = THEMES[k]; return t ? { deep: from(t[0]), mid: from(t[1]), high: from(t[2]), warm: from(t[3]), inside: from(t[4]) } : { inside: d.inside, deep: d.deep, mid: d.mid, high: d.high, warm: d.warm }; };
 const PLASTIC = { Green: null, Tan: '#b58a4a', Blue: '#1c5fd0', Red: '#c8201c', Black: '#26282c', White: '#d8dade' };
 
 // ---------- the buttons of the box burst lab ----------
@@ -162,20 +169,22 @@ function mark(key) { const now = Date.now(); if (key !== lastKey || now - stamp 
 function changed(redraw) { keep(); buttons(); wake(); if (redraw) { panel(); auto(); } }
 function swap(to, key) { mark(key + Date.now()); look = clean(to); changed(true); }
 function buttons() {
+  if (!tabs().some(([k]) => k === tab)) tab = look.full ? 'body' : 'melt';
+  for (const b of $('full').children) b.setAttribute('aria-pressed', +b.dataset.v === look.full);
   $('undo').disabled = !past.length; $('redo').disabled = !coming.length;
-  $('tabs').innerHTML = Object.entries(TABS).map(([k, [n]]) => `<button class="t" data-t="${k}" aria-pressed="${k === tab}">${FRAME}${n}</button>`).join('');
+  $('tabs').innerHTML = tabs().map(([k, [n]]) => `<button class="t" data-t="${k}" aria-pressed="${k === tab}">${FRAME}${n}</button>`).join('');
   $('poses').innerHTML = POSES.map(k => `<button class="t" data-p="${k}" aria-pressed="${k === pose}">${FRAME}${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
 }
 function sliders(list) {
   const base = defaults();
-  return list.map(([k, n, why, lo, hi, st, f = 1]) => { const v = +(look[k] * f).toFixed(3); return `<div class="s${Math.abs(look[k] - base[k]) > 1e-6 ? ' off' : ''}"><label for="r-${k}">${n}</label><button class="u" data-u="${k}" aria-label="Reset ${n}">${FRAME}${glyph('refresh')}</button><input type="number" id="n-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${n}, number"><input type="range" id="r-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" style="--p:${(v - lo) / (hi - lo) * 100}%;--d:${(base[k] * f - lo) / (hi - lo)}">${why ? `<small>${why}</small>` : ''}</div>`; }).join('');
+  return list.filter(s => fits(s[0])).map(([k, n, why, lo, hi, st, f = 1]) => { const v = +(look[k] * f).toFixed(3); return `<div class="s${Math.abs(look[k] - base[k]) > 1e-6 ? ' off' : ''}"><label for="r-${k}">${n}</label><button class="u" data-u="${k}" aria-label="Reset ${n}">${FRAME}${glyph('refresh')}</button><input type="number" id="n-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${n}, number"><input type="range" id="r-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" style="--p:${(v - lo) / (hi - lo) * 100}%;--d:${(base[k] * f - lo) / (hi - lo)}">${why ? `<small>${why}</small>` : ''}</div>`; }).join('');
 }
 function panel() {
   const [name, list] = TABS[tab], d = defaults();
   $('main').innerHTML = `<div class="head"><h2>How much it bursts</h2><button class="i" data-part="main">${face('refresh', 'Reset')}</button></div>${sliders(MAIN)}`;
   $('colour').innerHTML = `<div class="head"><h2>Colours</h2><button class="i" data-part="colour">${face('refresh', 'Reset')}</button></div><div class="swatches" role="group" aria-label="Ready colours for the points">${Object.keys(THEMES).map(k => { const t = themed(k); return `<button data-theme="${k}"><i style="background:linear-gradient(90deg,${hex(t.deep)},${hex(t.mid)} 45%,${hex(t.high)})"></i>${k}</button>`; }).join('')}</div>
     <p class="sub">Soldier</p><div class="swatches" role="group" aria-label="Colour of the soldier">${Object.entries(PLASTIC).map(([k, h]) => `<button data-paint="${k}"><i style="background:${h || hex(d.paint)}"></i>${k}</button>`).join('')}</div>
-    <p class="sub">Your own</p><div class="c">${COLOURS.map(([k, n]) => `<label>${n}<input type="color" id="c-${k}" data-c="${k}" value="${hex(look[k])}"></label>`).join('')}</div>${sliders(TONES)}`;
+    <p class="sub">Your own</p><div class="c">${COLOURS.filter(([k]) => k !== (look.full ? 'paint' : 'inside') || (look.full && look.own > 0)).map(([k, n]) => `<label>${n}<input type="color" id="c-${k}" data-c="${k}" value="${hex(look[k])}"></label>`).join('')}</div>${sliders(TONES)}`;
   $('body').innerHTML = `<div class="head"><h2>${name}</h2><button class="i" data-part="tab">${face('refresh', 'Reset')}</button></div>${sliders(list)}`;
 }
 function lookList() {
@@ -188,6 +197,7 @@ function lookList() {
     li.append(a, x); $('looks').append(li);
   }
 }
+$('full').onclick = e => { const v = e.target.dataset.v; if (!v || +v === look.full) return; if (v === '1') tab = 'body'; swap({ ...look, full: +v }, 'full'); if (!shots.length) fresh(); };
 $('tabs').onclick = e => { const t = e.target.closest('[data-t]'); if (!t) return; tab = t.dataset.t; buttons(); panel(); keep(); $('tabs').querySelector(`[data-t="${tab}"]`).focus(); };
 $('poses').onclick = e => { const t = e.target.closest('[data-p]'); if (!t) return; pose = t.dataset.p; buttons(); keep(); stand(); $('poses').querySelector(`[data-p="${pose}"]`).focus(); };
 $('panel').addEventListener('input', e => {
@@ -206,7 +216,7 @@ $('panel').addEventListener('click', e => {
   const hit = e.target.closest('button'); if (!hit) return; const d = hit.dataset, n = copy(look), b = defaults();
   if (hit.dataset.u) { n[hit.dataset.u] = b[hit.dataset.u]; swap(n, 'one'); }
   if (d.theme) swap({ ...n, ...themed(d.theme), hue: 0, own: 0, vary: 0, colour: 1 }, 'theme');
-  if (d.paint) swap({ ...n, paint: PLASTIC[d.paint] ? from(PLASTIC[d.paint]) : b.paint }, 'paint');
+  if (d.paint) swap({ ...n, paint: PLASTIC[d.paint] ? from(PLASTIC[d.paint]) : b.paint, own: look.full ? 1 : look.own }, 'paint');
   if (d.part) { (d.part === 'main' ? MAIN : d.part === 'colour' ? [...TONES, ...COLOURS] : TABS[tab][1]).forEach(([k]) => n[k] = b[k]); swap(n, 'part'); }
 });
 $('undo').onclick = () => { if (past.length) { coming.push(copy(look)); look = past.pop(); lastKey = ''; changed(true); } };
@@ -216,12 +226,12 @@ addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !/number|text/.test(e.target.type)) { e.preventDefault(); $(e.shiftKey ? 'redo' : 'undo').click(); }
   else if (e.key === ' ' && !typing) { e.preventDefault(); $('play').click(); }
 });
-$('reset').onclick = () => { swap({}, 'reset'); say(''); };
+$('reset').onclick = () => { swap({ full: look.full }, 'reset'); say(''); };
 const hold = on => { if (original === on) return; original = on; turn($('hold'), on); replay(); };
 for (const [on, off] of [['pointerdown', 'pointerup'], ['keydown', 'keyup']]) { $('hold').addEventListener(on, e => { if (e.type !== 'keydown' || / |Enter/.test(e.key)) hold(true); }); addEventListener(off, () => hold(false)); }
 addEventListener('blur', () => hold(false)); addEventListener('pointercancel', () => hold(false));
 $('starts').innerHTML = Object.keys(START).map(k => `<button class="t" data-s="${k}">${FRAME}${k}</button>`).join('');
-$('starts').onclick = e => { const k = e.target.closest('button')?.dataset.s; if (!k) return; swap({ ...defaults(), ...START[k] }, 'start'); if (!shots.length) randomHit(); };
+$('starts').onclick = e => { const k = e.target.closest('button')?.dataset.s; if (!k) return; swap({ ...defaults(), full: look.full, ...START[k] }, 'start'); if (!shots.length) randomHit(); };
 $('save').onclick = () => {
   const name = $('name').value.trim() || `Look ${looks.length + 1}`, had = looks.find(l => l.name === name), l = had || { id: 'l' + Date.now().toString(36), name };
   l.look = copy(look); if (!had) looks.push(l); $('name').value = ''; keep(); lookList(); say(`Saved ${name}.`);
@@ -231,9 +241,9 @@ $('load').onclick = () => { try { const x = JSON.parse($('paste').value); if (!x
 
 // ---------- the soldier ----------
 const GROUND = { night: [.0012, .0008, .0011], dusk: [.075, .012, .11], white: [.80, .81, .83] }, HINT = matchMedia('(pointer: coarse)').matches ? 'Tap the soldier. Drag to look around, pinch to move closer' : 'Click the soldier. Drag to look around, scroll to move closer';
-const shapes = {}, set = () => original ? defaults() : look;
+const shapes = {}, set = () => original ? { ...defaults(), full: look.full } : look;
 // shots: the hits on this soldier and when, to play them again; queue: those still to come in a replay.
-let stage, toy, shots = [], queue = [], clock = 0, gone = 0, view, was = 0, awake = 0, wind = null, demo = true;
+let stage, toy, shots = [], queue = [], clock = 0, gone = 0, view, was = 0, awake = 0, wind = null, over = null, demo = true;
 const wake = () => { awake = performance.now() + 600; };
 const FRONT = () => ({ yaw: Math.PI - .35, pitch: .08, far: 4.3, at: [pose === 'warrior' ? 0 : .02, 1.08, .1] });
 view = FRONT();
@@ -244,9 +254,10 @@ async function stand() {
   shots = []; stage.load(shapes[want]); fresh(); $('say').textContent = HINT;
 }
 /// A whole soldier. The hits stay known until the next one is shot.
-function fresh() { if (!shapes[pose]) return; toy = Toy(shapes[pose]); clock = gone = 0; queue = []; wake(); }
+function fresh() { if (!shapes[pose]) return; const S = set(); toy = S.full ? Solid(shapes[pose], S) : Toy(shapes[pose]); clock = gone = 0; queue = []; wake(); }
 function replay() { if (!toy || !shots.length) return; fresh(); queue = shots.map(s => ({ ...s })); if (!playing) $('play').click(); }
-function auto() { if ($('auto').getAttribute('aria-pressed') === 'true') replay(); }
+/// Another kind of soldier or other points need a new one; the hits play again on it.
+function auto() { const S = set(); if (toy && (!!toy.solid !== !!S.full || (toy.solid && toy.full.grain !== S.grain))) { const had = shots; fresh(); shots = had; } if ($('auto').getAttribute('aria-pressed') === 'true') replay(); }
 /// The side a hit throws the picture to: out, on the side that was hit.
 function sort(at, way) {
   const right = norm([way[2], 0, -way[0]]), top = toy.shape.top / 2, aside = at[0] * right[0] + at[2] * right[2], high = Math.max(-1, Math.min(1, (at[1] - top) / top)), s = aside < 0 ? -1 : 1;
@@ -274,8 +285,8 @@ const fingers = new Map(), cv = $('view'), spot = e => { const r = cv.getBoundin
 let moved = 0, many = false, before = null;
 cv.onpointerdown = e => { if (e.button > 0) return; try { cv.setPointerCapture(e.pointerId); } catch {} if (!fingers.size) { moved = 0; many = false; } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) many = true; };
 cv.onpointermove = e => {
-  const old = fingers.get(e.pointerId); wake();
-  if (!old) { if (e.pointerType !== 'touch') blow(e); return; }
+  const old = fingers.get(e.pointerId); wake(); over = !old && e.pointerType !== 'touch' ? spot(e) : null;
+  if (!old) { if (over) blow(e); return; }
   const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   if (fingers.size === 2) { const g = gap(); fingers.set(e.pointerId, [e.clientX, e.clientY]); view.far = Math.min(14, Math.max(1.2, view.far * g / Math.max(gap(), 1))); return; }
   // A hand that shakes a little still clicks.
@@ -285,7 +296,7 @@ cv.onpointermove = e => {
 };
 cv.onpointerup = e => { if (!fingers.delete(e.pointerId)) return; cv.classList.remove('turning'); if (moved < 7 && !many) { demo = false; if (!playing) $('play').click(); aim(...spot(e)); } };
 cv.onpointercancel = e => { fingers.delete(e.pointerId); cv.classList.remove('turning'); };
-cv.onpointerleave = () => { before = wind = null; };
+cv.onpointerleave = () => { before = wind = over = null; };
 cv.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(14, Math.max(1.2, view.far * Math.exp(e.deltaY * .0012))); wake(); }, { passive: false });
 /// The pointer's line through the scene and how fast it moves there.
 function blow(e) {
@@ -294,10 +305,13 @@ function blow(e) {
   before = { at, now };
 }
 
+/// Where the pointer rests on a soldier made of points: they give way there.
+let hand = null;
+function feel() { hand = null; if (!toy.solid || !over || !(set().touch > 0)) return; const c = stage.camera(view), at = toy.pick(c.eye, c.ray(...over)); if (at) hand = { at, push: wind ? wind.push.map(v => Math.max(-6, Math.min(6, v))) : [0, 0, 0] }; }
 function advance(dt) {
   const S = set(); clock += dt;
   while (queue.length && queue[0].t <= clock) land(queue.shift());
-  toy.step(S, dt, wind && S.stir > 0 ? wind : null);
+  toy.step(S, dt, wind && S.stir > 0 ? wind : null, hand);
   if (toy.whole && toy.whole.age > S.again) fresh();
 }
 function frame(now) {
@@ -305,8 +319,9 @@ function frame(now) {
   const real = Math.min(.1, (now - was) / 1000); was = now;
   if (!toy) return;
   if (wind && now - wind.now > 90) wind = null;
-  const live = toy.busy || queue.length || toy.whole || toy.holes.some(h => h.age < 2);
+  const live = toy.busy || queue.length || toy.whole || toy.holes.some(h => h.age < 2) || (toy.solid && (over || toy.moving || set().breathe > 0));
   if (!(playing && live) && now > awake) return;
+  if (playing) feel();
   if (playing) for (let left = real * choice.speed; left > 1e-5; left -= 1 / 60) advance(Math.min(left, 1 / 60));
   stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0);
 }
@@ -316,8 +331,9 @@ async function begin() {
     // The first version was wilder: looks saved there keep their strength, what was set last becomes one of them.
     const then = x => ({ ...WILD, stagger: .3, ...x });
     if (!now && old) restore({ pose: old.pose, tab: old.tab, looks: [...(old.looks || []).map(l => ({ ...l, look: then(l.look) })), ...(old.look ? [{ id: 'last', name: 'Before the update', look: then(old.look) }] : [])] });
-    else restore(now);
+    else { if (!now) { look.full = 1; tab = 'body'; } restore(now); }
   } catch {}
+  if (location.hash === '#points') { look.full = 1; tab = 'body'; } else if (location.hash === '#shell') look.full = 0;
   buttons(); panel(); lookList(); view = FRONT();
   try { stage = ToyStage(cv); } catch (e) { $('say').textContent = e.message; return; }
   new ResizeObserver(wake).observe(cv);
@@ -327,6 +343,6 @@ async function begin() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (demo && toy && !toy.holes.length && !toy.whole) aim(-.02, .22) || randomHit(); }, 900);
 }
 begin();
-window.lab = { aim, advance, still: () => { playing = false; demo = false; }, draw: () => stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0), get view() { return view; }, get toy() { return toy; }, get look() { return look; } };
+window.lab = { aim, advance, still: () => { playing = false; demo = false; }, draw: () => stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0), get view() { return view; }, get toy() { return toy; }, get look() { return look; }, set over(v) { over = v; feel(); } };
 }
 </script></body></html>
