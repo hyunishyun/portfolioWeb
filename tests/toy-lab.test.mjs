@@ -38,12 +38,22 @@ test('the last hit breaks it, the number of hits is a setting', () => {
   }
 });
 test('the ends of every slider keep the numbers finite', () => {
-  const page = readFileSync(new URL('../devlog/breakable-toy-lab.html', import.meta.url), 'utf8'), out = new Float32Array(8 * 40000);
+  const page = readFileSync(new URL('../devlog/breakable-toy-lab.html', import.meta.url), 'utf8'), out = new Float32Array(9 * 40000);
   const sliders = [...page.matchAll(/\['(\w+)', '[^']+', '[^']*', (-?[\d.]+), (-?[\d.]+), [\d.]+(?:, (\d+))?\]/g)]; assert.ok(sliders.length > 35, String(sliders.length));
   const shape = load('tree');
   for (const [, k, lo, hi, f = 1] of sliders) for (const v of [lo / f, hi / f]) {
     const look = { ...S, [k]: v }, toy = Toy(shape), at = chest(toy); assert.ok(k in S, k);
     toy.shoot(look, at, front, [1, 0, 0]); run(toy, .5, look); toy.shatter(look, at, front, [1, 0, 0]); run(toy, .5, look);
-    const n = toy.fill(look, out); for (let i = 0; i < n * 8; i++) if (!Number.isFinite(out[i]) || Math.abs(out[i]) > 200) assert.fail(`${k} = ${v}: ${out[i]}`);
+    const n = toy.fill(look, out); for (let i = 0; i < n * 9; i++) if (!Number.isFinite(out[i]) || Math.abs(out[i]) > 200) assert.fail(`${k} = ${v}: ${out[i]}`);
   }
+});
+test('strength and room hold the points back', () => {
+  const far = look => { const toy = Toy(load('rifle')); toy.shoot(look, chest(toy), front, [1, 0, 0]); const g = toy.groups[0]; let most = 0; for (let k = 0; k < 150; k++) { toy.step(look, 1 / 60, null); for (let i = 0; i < g.n; i++) most = Math.max(most, Math.abs(g.x[i * 3] - g.rest[i * 3])); } return most; };
+  const wild = far({ ...S, power: 1, loose: 1, room: 6 }), calm = far(S), none = far({ ...S, power: 0, swirl: 0 });
+  assert.ok(calm < wild * .7 && none < .4, `${wild} ${calm} ${none}`);
+});
+test('colours: unturned they are those that were set, without colour they are grey', () => {
+  const { colours } = globalThis.ToyLab, near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+  assert.ok(near(colours(S).mid, [S.mid.r, S.mid.g, S.mid.b])); const g = colours({ ...S, colour: 0 }).mid; assert.ok(near(g, [g[0], g[0], g[0]]));
+  assert.ok(!near(colours({ ...S, hue: 90 }).mid, colours(S).mid));
 });
