@@ -72,3 +72,15 @@ for (const el of document.querySelectorAll('[data-demo]')) {
     el.querySelector('.stage')?.replaceChildren();
   }
 }
+
+// A link to a part of the page: the demos and films above it get their height while the page loads, so stay on that part until
+// it has settled or the reader moves.
+const part = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+if (part && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
+  const land = () => part.scrollIntoView({ behavior: 'instant', block: 'start' });
+  const grown = new ResizeObserver(land), moved = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const leave = () => { grown.disconnect(); moved.forEach((e) => removeEventListener(e, leave)); };
+  grown.observe(document.body);
+  moved.forEach((e) => addEventListener(e, leave, { passive: true }));
+  addEventListener('load', () => { land(); setTimeout(leave, 3000); });
+}
