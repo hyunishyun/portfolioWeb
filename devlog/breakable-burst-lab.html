@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Box burst lab, Breakable, Hyun Ha</title>
+<meta name="description" content="Change the burst of a gun kill in Breakable, a VR combat racing game by Hyun Ha: size, speed, gravity, timing and colours, live in 3D in the browser.">
+<meta name="theme-color" content="#06070a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Six colours, button looks by role and state. */
+:root{color-scheme:dark;--void:#06070a;--sheet:#0e1014;--hair:#33373f;--dim:#8e96a3;--cobalt:#3d5afe;--magenta:#ff2fa3;--amber:#ff8a1e;--fog:#aeb6c2;--pearl:#f5f7ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--void);color:var(--pearl);font:400 16px/1.4 Helvetica,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(340px,400px)}
+body.wide{grid-template-columns:minmax(0,1fr) 0}
+button,input{font:inherit;color:inherit}
+/* A button: b.e the hover echo, b.f the frame, then the icon or the words, then the label. */
+button{--line:var(--fog);--tab:var(--cobalt);--fill:var(--void);--ch:7px;position:relative;isolation:isolate;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.f,.e{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.f{background:var(--line);clip-path:polygon(0 0,calc(100% - var(--ch)) 0,100% var(--ch),100% 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}
+.f::before{content:"";position:absolute;inset:2px;background:var(--fill);clip-path:polygon(0 0,calc(100% - var(--ch) + 1px) 0,100% calc(var(--ch) - 1px),100% 100%,calc(var(--ch) - 1px) 100%,0 calc(100% - var(--ch) + 1px))}
+.f::after{content:"";position:absolute;top:0;left:50%;width:36%;max-width:44px;height:5px;transform:translateX(-50%);background:var(--tab);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
+.e{z-index:-2;opacity:0;transition:opacity .12s}.e::before,.e::after{content:"";position:absolute;inset:0;background:var(--echo,var(--cobalt));opacity:.32;transform:translate(4px,-2px)}.e::after{background:var(--magenta);opacity:.24;transform:translate(8px,-4px)}
+.i{display:inline-grid;grid-template-rows:46px auto;justify-items:center;gap:5px;width:62px}
+.i .k{position:relative;width:46px;height:46px;display:grid;place-items:center;isolation:isolate}
+.i svg{width:27px;height:27px;fill:var(--ico,var(--pearl))}
+.i em{font:700 13px/1.15 Helvetica,"Helvetica Neue",Arial,sans-serif;color:var(--fog);white-space:nowrap}
+.t{min-height:44px;padding:4px 12px 0;font:700 14px/1.1 Helvetica,"Helvetica Neue",Arial,sans-serif;color:var(--ico,var(--pearl))}
+button:hover{--line:var(--cobalt);--fill:#0f1434}button:hover .e{opacity:1}button:active .k,.t:active{transform:scale(.96)}button:active{--fill:#192157}
+button.main{--ico:var(--void);--echo:var(--amber)}
+.main .f{background:var(--amber);clip-path:polygon(0 3px,38% 3px,45% 7px,60% 7px,68% 0,calc(100% - var(--ch)) 0,100% var(--ch),100% 100%,var(--ch) 100%,0 calc(100% - var(--ch)))}.main .f::before,.main .f::after{display:none}.main:active .f{background:var(--pearl)}
+button.danger{--line:var(--magenta);--tab:var(--magenta)}button.danger:hover{--fill:#2f0d23}button.danger:active{--fill:#561239}
+button.armed,button.armed:hover{--fill:var(--magenta);--ico:var(--void)}
+.stroke .f{clip-path:none;background:none}.stroke .f::before{inset:auto 0 0;height:2px;clip-path:none;background:var(--pearl)}.stroke .f::after{top:auto;bottom:3px;left:50%;width:50%;max-width:none;height:3px;transform:none;clip-path:none}
+.stroke:hover{--ico:#8496ff}.stroke:hover .f::before{background:var(--cobalt)}
+button[aria-pressed=true]{--line:var(--pearl);--fill:var(--pearl);--ico:var(--void)}
+button:disabled{opacity:.4;pointer-events:none}
+[hidden]{display:none!important}.home{display:inline-block;margin:0 0 10px;padding:8px 0;color:var(--fog);font-size:14px}.home:hover{color:var(--pearl)}
+button:focus-visible{outline:none}button:focus-visible .k,.t:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.sw{display:flex;gap:2px;padding:2px;background:var(--hair)}
+.sw button{min-height:42px;padding:0 11px;font:700 14px/1 Helvetica,"Helvetica Neue",Arial,sans-serif;background:var(--void);color:var(--fog)}.sw button:hover{background:#0f1434;color:var(--pearl)}.sw button[aria-pressed=true]{background:var(--pearl);color:var(--void)}
+#stage{position:relative;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
+#view{width:100%;height:100%;min-height:0;contain:size;display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#say{position:absolute;left:18px;top:16px;margin:0;max-width:60%;pointer-events:none;font-size:14px;color:var(--fog)}#stage.day #say{color:var(--void)}
+#wide{position:absolute;right:12px;top:14px}#stage.day #wide em{color:var(--void)}
+#deck{padding:6px 18px 12px;background:var(--sheet);border-top:1px solid var(--hair)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#deck .row{justify-content:space-between;align-items:flex-start;gap:10px 14px}#deck .row>div{display:flex;gap:4px}
+#time{position:relative;height:44px;margin-bottom:4px}
+#time div{position:absolute;top:17px;height:10px}
+#scrub{position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:32px;background:var(--pearl);clip-path:polygon(0 0,60% 0,100% 14%,100% 100%,40% 100%,0 86%)}#scrub::-moz-range-thumb{width:10px;height:32px;border:0;border-radius:0;background:var(--pearl)}
+/* A kit panel: the white bracket, the blue bar, then the sheet. */
+#panel{background:linear-gradient(90deg,var(--pearl) 3px,#0000 3px 7px,var(--cobalt) 7px 11px,#0000 11px) no-repeat local,var(--sheet);overflow-y:auto;overflow-x:hidden;padding:18px 18px 36px 28px;scrollbar-color:var(--hair) var(--sheet)}
+body.wide #panel{visibility:hidden}
+h1{letter-spacing:-.02em;font:700 30px/1.1 Helvetica,"Helvetica Neue",Arial,sans-serif;margin:0 0 4px}
+h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans-serif;margin:0}
+.bar{height:10px;width:130px;margin:0 0 16px;background:repeating-linear-gradient(115deg,var(--cobalt) 0 6px,#0000 6px 12px)}
+#panel>section{border-top:1px solid var(--hair);margin-top:20px;padding-top:16px}
+#tools{justify-content:space-between;gap:4px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+#tabs button{padding:5px 2px 0;display:flex;align-items:center;justify-content:center;gap:6px}
+#tabs i{width:11px;height:11px;flex:none;outline:1px solid var(--fog)}
+#head{display:flex;justify-content:space-between;align-items:flex-start}
+.s{display:grid;grid-template-columns:minmax(0,1fr) 34px 72px;gap:0 8px;align-items:center;margin-top:14px}
+.s label{font-weight:700}.s small{grid-column:1/-1;font-size:14px;color:var(--fog)}
+.s input[type=number]{height:34px;width:72px;border:1px solid var(--hair);border-radius:0;background:var(--void);padding:0 6px;font:700 16px Helvetica,"Helvetica Neue",Arial,sans-serif;text-align:right;-moz-appearance:textfield}.s input::-webkit-inner-spin-button{display:none}
+.s .u{visibility:hidden;width:34px;height:34px;display:grid;place-items:center;--ch:5px}.s .u svg{width:20px;height:20px;fill:var(--ico,var(--pearl))}.s .u .f::after{height:3px}.s.off .u{visibility:visible}.s.off label{color:var(--amber)}
+.s input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.s input[type=range]::-webkit-slider-runnable-track{height:18px;background:linear-gradient(var(--pearl),var(--pearl)) calc(6px + (100% - 12px)*var(--d))/2px 18px no-repeat,linear-gradient(90deg,var(--cobalt) var(--p),var(--hair) var(--p)) 0 7px/100% 4px no-repeat}
+.s input[type=range]::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--cobalt) var(--p),var(--hair) var(--p))}
+.s input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--pearl);clip-path:polygon(0 0,66% 0,100% 34%,100% 100%,34% 100%,0 66%)}
+.s input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:0;background:var(--pearl)}
+.c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.c label{font-size:14px;color:var(--fog)}.c input{display:block;width:100%;height:46px;padding:2px;border:0;background:var(--fog);cursor:pointer;margin-top:5px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
+.c input::-webkit-color-swatch-wrapper{padding:0}.c input::-webkit-color-swatch{border:0;border-radius:0}
+#boxes{margin:14px 0 0;color:var(--fog)}#boxes.over{color:var(--magenta);font-weight:700}
+.in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:12px}
+#name,#paste{height:46px;width:100%;border:1px solid var(--hair);border-radius:0;background:var(--void);padding:0 12px;font-size:16px}::placeholder{color:var(--dim);opacity:1}
+#starts{margin-top:12px}
+#looks{list-style:none;padding:0;margin:8px 0 0}#looks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:8px;align-items:start}#looks .t{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:46px}
+#note{min-height:1.4em;margin:10px 0 0;color:var(--amber)}
+#credit{margin:24px 0 0;font-size:13px;color:var(--dim)}#credit a{color:inherit}
+@media(max-width:1180px){#deck .row{justify-content:flex-start}}
+@media(max-width:760px){body,body.wide{grid-template:48% minmax(0,1fr)/minmax(0,1fr)}body.wide{grid-template-rows:minmax(0,1fr) 0}#deck{padding:0 12px 8px}#deck .row{flex-wrap:nowrap;overflow-x:auto}#deck .row>*{flex:none}#time{margin:0}#panel{padding:16px 16px 36px 24px}h1{font-size:22px}}
+</style></head><body>
+<main id="stage"><canvas id="view" aria-label="The burst in 3D. Drag to look around, scroll to move closer."></canvas><p id="say">Drag to look around, scroll to move closer</p>
+<button id="wide" data-i="menu" aria-pressed="false">Panel</button>
+<div id="deck"><div id="time"><span id="marks"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time in the burst"></div>
+<div class="row"><div><button id="again" data-i="refresh">Replay</button><button id="play" data-i="toggle_off toggle_on_on">Play</button><button id="back" class="stroke" data-i="chevron_left" aria-label="One film frame back">Back</button><button id="next" class="stroke" data-i="chevron_right" aria-label="One film frame on">Next</button></div>
+<div class="sw" id="speed" role="group" aria-label="Speed"><button data-v="1" aria-pressed="true">1×</button><button data-v=".5" aria-pressed="false">½×</button><button data-v=".25" aria-pressed="false">¼×</button><button data-v=".1" aria-pressed="false">0.1×</button></div>
+<div class="sw" id="ground" role="group" aria-label="Background"><button data-v="night" aria-pressed="true">Night</button><button data-v="dusk" aria-pressed="false">Tunnel</button><button data-v="day" aria-pressed="false">White map</button></div>
+<div><button id="vary" data-i="check_box_outline_blank check_box_on" aria-pressed="false" aria-label="A new throw of the boxes each time">Vary</button><button id="front" data-i="home">Front</button></div></div></div></main>
+<aside id="panel"><a class="home" href="breakable.html#burst-lab">Back to the devlog</a><h1>Box burst lab</h1><div class="bar"></div>
+<div class="row" id="tools"><button id="undo" class="stroke" data-i="arrow_back">Undo</button><button id="redo" class="stroke" data-i="arrow_forward">Redo</button><button id="hold" data-i="star star_on" aria-pressed="false" aria-label="Hold to see the original">Original</button><button id="reset" class="danger" data-i="cancel">Reset all</button></div>
+<p id="boxes"></p>
+<div id="tabs" role="group" aria-label="What to change"></div>
+<section id="body"></section>
+<section><h2>Starting points</h2><div class="row" id="starts"></div></section>
+<section><h2>Your looks</h2><div class="in"><input id="name" placeholder="Name this look" aria-label="Name of the look" maxlength="40"><button id="save" class="main" data-i="add">Save</button></div><ul id="looks"></ul></section>
+<section><h2>Share a look</h2><p style="margin:6px 0 14px">Copy the settings as text. Paste them here later, or on another computer, to get the same burst.</p>
+<div class="row"><button id="copy" class="main" data-i="download" aria-label="Copy settings">Copy</button></div>
+<div class="in"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load" class="main" data-i="login" aria-label="Load the pasted settings">Load</button></div><p id="note" role="status"></p></section>
+<p id="credit">Icons: Material Symbols by Google, Apache 2.0. Button shapes adapted from <a href="https://www.figma.com/design/ePowOgk20mrdpsi4bPF3zB">Sci-fi UI Kit (Free)</a> by Duaa Almahyani, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<script src="../js/burst-lab/burst.js"></script><script src="../js/burst-lab/stage.js"></script><script src="../js/burst-lab/icons.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'burst-lab-1', P = Burst.PARTS, BUDGET = 5000;
+const TABS = [['all', 'Whole'], ['time', 'Timing'], ['wedge', 'Bars'], ['heart', 'Heart'], ['pink', 'Chains'], ['cream', 'Sheet'], ['brown', 'Strings'], ['fleck', 'Flecks']];
+// key, name, what it does, least, most, step
+const WHOLE = [['size', 'Size', 'The whole burst; 1 reaches about 2 m to each side', .3, 2.5, .05], ['drag', 'Air drag', 'High: bursts out and stops at once. Low: keeps flying', .2, 14, .1], ['fall', 'Gravity', 'Below zero the boxes float up', -6, 14, .1],
+  ['scatter', 'Scatter', 'How far each box strays on its own later', 0, 25, .5], ['spin', 'Spin', 'How fast the boxes tumble', 0, 25, .5], ['line', 'Ink line', 'Width of the dark edge in millimetres', 0, 25, .5, 1000], ['lean', 'Lean', 'The most it tilts to one side, in degrees', 0, 180, 1]];
+const TIMING = [['hole', 'Black hole', 'Film frames (24 a second) before the flash', 0, 8, 1], ['flash', 'White flash', 'Film frames of the white shape', 0, 8, 1], ['hold', 'Hold each pose', 'Film frames per pose: 2 is the drawn-film stutter, 0 is smooth', 0, 6, 1], ['shrink', 'Shrink away', 'Seconds a box takes to vanish', .02, 1.2, .01]];
+const PIECE = [['amount', 'Amount', '0 takes the group away', 0, 3, .05], ['size', 'Box size', '', .2, 4, .05], ['reach', 'Spread', 'Distance from the middle at the start', .2, 2.5, .05], ['speed', 'Speed', 'Below zero it flies inward', -1, 4, .05], ['life', 'Lifetime', '', .2, 4, .05]];
+const LIN = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, SRGB = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
+const top_ = c => Math.max(1, c.r, c.g, c.b), hex = c => '#' + ['r', 'g', 'b'].map(k => Math.round(SRGB(Math.max(0, c[k] / top_(c))) * 255).toString(16).padStart(2, '0')).join('');
+const from = (h, s = 1) => ({ r: LIN(parseInt(h.slice(1, 3), 16) / 255) * s, g: LIN(parseInt(h.slice(3, 5), 16) / 255) * s, b: LIN(parseInt(h.slice(5, 7), 16) / 255) * s, a: 1 });
+/// Whatever comes in, a whole and sane set of settings goes out.
+function clean(x) {
+  const out = Burst.defaults(), num = (o, i, [k, , , lo, hi, , f = 1]) => { if (Number.isFinite(i?.[k])) o[k] = Math.min(hi / f, Math.max(lo / f, i[k])); };
+  const col = (o, i, k) => { if (['r', 'g', 'b'].every(c => Number.isFinite(i?.[k]?.[c]))) for (const c of 'rgb') o[k][c] = Math.min(8, Math.max(0, i[k][c])); };
+  [...WHOLE, ...TIMING].forEach(s => num(out, x, s)); col(out, x, 'white');
+  P.forEach(p => { PIECE.forEach(s => num(out[p], x?.[p], s)); ['lit', 'mid', 'ink'].forEach(k => col(out[p], x?.[p], k)); });
+  return out;
+}
+const START = { Original: {},
+  Confetti: { drag: 2.6, fall: 3.4, scatter: 14, spin: 16, wedge: { amount: .4 }, fleck: { amount: 3, size: 1.8, life: 1.7 }, pink: { life: 1.5 }, cream: { life: 1.5 }, heart: { size: .6, speed: 3 } },
+  Heavy: { drag: 6, fall: 5, scatter: 2, spin: 3, hold: 3, wedge: { size: 1.6 }, heart: { size: 1.5, amount: .7, life: 1.3 }, pink: { size: 1.4, amount: .7, life: 1.3 }, cream: { life: 1.3 }, fleck: { size: 1.7 } },
+  Sunburst: { lean: 180, wedge: { amount: 2, reach: 1.4, life: 1.4 }, pink: { amount: 0 }, cream: { amount: 0 }, brown: { amount: 2, reach: 1.3 }, heart: { reach: .7 } },
+  Implosion: { drag: 2, fall: 0, scatter: 0, spin: 9, hold: 0, flash: 1, wedge: { speed: -.5, reach: 1.3 }, heart: { speed: -.4 }, pink: { speed: -.8, reach: 1.3 }, cream: { speed: -.8, reach: 1.3 }, brown: { speed: -.8 }, fleck: { speed: -.6, reach: 1.4 } } };
+const merged = x => { const o = Burst.defaults(); for (const k in x) typeof x[k] === 'object' ? Object.assign(o[k], x[k]) : o[k] = x[k]; return o; };
+
+// ---------- the kit's buttons ----------
+const FRAME = '<b class="e"></b><b class="f"></b>', glyph = n => `<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+/// 'icons': the glyph, and the one it has when it is on.
+const face = (icons, label) => { const [a, b] = icons.split(' '); return `<span class="k" data-a="${a}" data-b="${b || a}">${FRAME}${glyph(a)}</span><em>${label}</em>`; };
+const words = t => FRAME + t;
+function turn(b, on) { b.setAttribute('aria-pressed', on); const k = b.querySelector('.k'); if (k) k.querySelector('path').setAttribute('d', ICONS[on ? k.dataset.b : k.dataset.a]); }
+document.querySelectorAll('[data-i]').forEach(b => { const on = b.getAttribute('aria-pressed') === 'true'; b.classList.add('i'); b.innerHTML = face(b.dataset.i, b.textContent); if (on) turn(b, true); });
+const choice = { speed: '1', ground: 'night' };
+for (const id in choice) $(id).onclick = e => { const v = e.target.dataset.v; if (!v) return; choice[id] = v; for (const b of $(id).children) b.setAttribute('aria-pressed', b === e.target); if (id === 'ground') $('stage').classList.toggle('day', v === 'day'); };
+$('wide').onclick = () => { const on = document.body.classList.toggle('wide'); turn($('wide'), on); };
+
+let look = Burst.defaults(), tab = 'all', only = false, looks = [], past = [], coming = [], original = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let age = 0, seed = .5, throws = 0, view = { yaw: 0, pitch: 0, far: 7 }, stage, life = 1.4, was = 0, rest = 0, dirty = true, stamp = 0, lastKey = '';
+const state = () => ({ look, tab, looks });
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
+const say = t => { $('note').textContent = t; };
+function restore(s) { if (!s) return; if (s.look) look = clean(s.look); if (TABS.some(t => t[0] === s.tab)) tab = s.tab; if (Array.isArray(s.looks)) looks = s.looks.filter(l => l && typeof l.name === 'string' && l.look).map(l => ({ id: String(l.id), name: l.name, look: clean(l.look) })); }
+
+/// One step to undo per drag: changes of the same control within a second are one.
+function mark(key) { const now = Date.now(); if (key !== lastKey || now - stamp > 1000) { past.push(copy(look)); if (past.length > 200) past.shift(); } coming = []; lastKey = key; stamp = now; }
+function changed(redraw) { dirty = true; keep(); buttons(); if (redraw) panel(); }
+function swap(to, key) { mark(key + Date.now()); look = clean(to); changed(true); }
+function buttons() {
+  $('undo').disabled = !past.length; $('redo').disabled = !coming.length;
+  $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="t" data-t="${k}" aria-pressed="${k === tab}">${FRAME}${look[k]?.lit ? `<i style="background:${hex(look[k].lit)}"></i>` : ''}${n}</button>`).join('');
+}
+function panel() {
+  const base = Burst.defaults(), whole = tab === 'all' || tab === 'time', o = whole ? look : look[tab], b = whole ? base : base[tab], list = tab === 'all' ? WHOLE : tab === 'time' ? TIMING : PIECE;
+  const names = tab === 'fleck' ? ['First colour', 'Second colour', 'Third colour'] : ['Lit side', 'Half light', 'Shadow and line'];
+  const head = `<div id="head"><h2>${TABS.find(t => t[0] === tab)[1]}</h2><div>${whole ? '' : `<button id="solo" class="i" aria-pressed="${only}">${face(only ? 'check_box_on' : 'check_box_outline_blank', 'Only this')}</button>`}<button id="part" class="i">${face('refresh', 'Reset')}</button></div></div>`;
+  const colours = whole ? '' : `<div class="c">${['lit', 'mid', 'ink'].map((k, i) => `<label>${names[i]}<input type="color" id="c-${k}" data-c="${k}" value="${hex(o[k])}"></label>`).join('')}</div>`;
+  const rows = list.map(([k, n, why, lo, hi, st, f = 1]) => { const v = +(o[k] * f).toFixed(3); return `<div class="s${Math.abs(o[k] - b[k]) > 1e-6 ? ' off' : ''}"><label for="r-${k}">${n}</label><button class="u" data-u="${k}" aria-label="Reset ${n}">${FRAME}${glyph('refresh')}</button><input type="number" id="n-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${n}, number"><input type="range" id="r-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}" style="--p:${(v - lo) / (hi - lo) * 100}%;--d:${(b[k] * f - lo) / (hi - lo)}">${why ? `<small>${why}</small>` : ''}</div>`; }).join('');
+  const flash = tab === 'time' ? `<div class="c"><label>Flash colour<input type="color" id="c-white" data-c="white" value="${hex(look.white)}"></label></div>` : '';
+  $('body').innerHTML = head + colours + rows + flash;
+}
+function lookList() {
+  $('looks').innerHTML = '';
+  for (const l of looks) {
+    const li = document.createElement('li'), a = document.createElement('button'), x = document.createElement('button');
+    a.className = 't'; a.innerHTML = FRAME; a.append(l.name); a.onclick = () => { swap(l.look, 'look'); say(`Loaded ${l.name}.`); };
+    x.className = 'i danger'; x.innerHTML = face('delete', 'Delete'); x.setAttribute('aria-label', `Delete ${l.name}`);
+    x.onclick = async () => { const say_ = t => { x.querySelector('em').textContent = t; }; if (!x.classList.contains('armed')) { x.classList.add('armed'); say_('Sure?'); setTimeout(() => { x.classList.remove('armed'); say_('Delete'); }, 3000); return; } looks = looks.filter(o => o !== l); keep(); lookList(); };
+    li.append(a, x); $('looks').append(li);
+  }
+}
+$('tabs').onclick = e => { const t = e.target.closest('[data-t]'); if (!t) return; tab = t.dataset.t; buttons(); panel(); keep(); $('tabs').querySelector(`[data-t="${tab}"]`).focus(); };
+$('body').addEventListener('input', e => {
+  const d = e.target.dataset, whole = tab === 'all' || tab === 'time', o = whole ? look : look[tab];
+  if (d.c) { mark(tab + d.c); if (d.c === 'white') look.white = from(e.target.value, top_(look.white)); else o[d.c] = from(e.target.value, top_(o[d.c])); }
+  else if (d.k) {
+    const s = [...(tab === 'all' ? WHOLE : tab === 'time' ? TIMING : PIECE)].find(s => s[0] === d.k), v = parseFloat(e.target.value);
+    if (!Number.isFinite(v)) return;
+    mark(tab + d.k); const c = Math.min(s[4], Math.max(s[3], v)); o[d.k] = c / (s[6] || 1);
+    const other = $((e.target.type === 'range' ? 'n-' : 'r-') + d.k); other.value = c; $('r-' + d.k).style.setProperty('--p', (c - s[3]) / (s[4] - s[3]) * 100 + '%');
+    const base = Burst.defaults(); e.target.closest('.s').classList.toggle('off', Math.abs(o[d.k] - (whole ? base : base[tab])[d.k]) > 1e-6);
+  }
+  changed();
+});
+$('body').addEventListener('change', e => { if (e.target.type === 'number') panel(); });
+$('body').onclick = e => {
+  const hit = e.target.closest('button'); if (!hit) return;
+  if (hit.id === 'solo') { only = !only; panel(); $('solo').focus(); }
+  if (hit.dataset.u) { const k = hit.dataset.u, n = copy(look), b = Burst.defaults(); (tab in n ? n[tab] : n)[k] = (tab in b ? b[tab] : b)[k]; swap(n, 'one'); }
+  if (hit.id === 'part') { const b = Burst.defaults(), n = copy(look); if (tab === 'all') WHOLE.forEach(s => n[s[0]] = b[s[0]]); else if (tab === 'time') { TIMING.forEach(s => n[s[0]] = b[s[0]]); n.white = b.white; } else n[tab] = b[tab]; swap(n, 'part'); }
+};
+$('undo').onclick = () => { if (past.length) { coming.push(copy(look)); look = past.pop(); lastKey = ''; changed(true); } };
+$('redo').onclick = () => { if (coming.length) { past.push(copy(look)); look = coming.pop(); lastKey = ''; changed(true); } };
+addEventListener('keydown', e => {
+  const typing = /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName);
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !/number|text/.test(e.target.type)) { e.preventDefault(); $(e.shiftKey ? 'redo' : 'undo').click(); }
+  else if (e.key === ' ' && !typing) { e.preventDefault(); $('play').click(); }
+});
+$('reset').onclick = () => { swap({}, 'reset'); say(''); };
+for (const [on, off] of [['pointerdown', 'pointerup'], ['keydown', 'keyup']]) {
+  $('hold').addEventListener(on, e => { if (e.type === 'keydown' && !/ |Enter/.test(e.key)) return; if (!original) { original = dirty = true; turn($('hold'), true); } });
+  addEventListener(off, () => { if (original) { original = false; dirty = true; turn($('hold'), false); } });
+}
+addEventListener('blur', () => { if (original) { original = false; dirty = true; turn($('hold'), false); } });
+$('starts').innerHTML = Object.keys(START).map(k => `<button class="t" data-s="${k}">${words(k)}</button>`).join('');
+$('starts').onclick = e => { const k = e.target.closest('button')?.dataset.s; if (k) { swap(merged(START[k]), 'start'); age = 0; } };
+$('save').onclick = async () => {
+  const name = $('name').value.trim() || `Look ${looks.length + 1}`, had = looks.find(l => l.name === name), l = had || { id: 'l' + Date.now().toString(36), name };
+  l.look = copy(look); if (!had) looks.push(l); $('name').value = ''; keep(); lookList(); say(`Saved ${name}.`);
+};
+$('copy').onclick = async () => { const t = JSON.stringify(look, null, 2); try { await navigator.clipboard.writeText(t); say('Settings copied.'); } catch { $('paste').value = JSON.stringify(look); $('paste').select(); say('Copy was refused: the settings are in the field, press copy there.'); } };
+$('load').onclick = () => { try { const x = JSON.parse($('paste').value); if (!x || typeof x !== 'object' || Array.isArray(x)) throw 0; swap(x, 'paste'); $('paste').value = ''; say('Settings loaded.'); } catch { say('That is not a set of settings. Paste the whole text from Copy settings.'); } };
+
+
+// ---------- the stage ----------
+const GROUND = { night: [.0012, .0008, .0011], dusk: [.075, .012, .11], day: [.80, .81, .83] };
+$('vary').onclick = () => { const on = $('vary').getAttribute('aria-pressed') !== 'true'; turn($('vary'), on); if (!on) seed = .5; };
+$('front').onclick = () => { view = { yaw: 0, pitch: 0, far: 7 }; };
+const setPlay = p => { playing = p; turn($('play'), p); };
+$('again').onclick = () => { age = rest = 0; setPlay(true); };
+$('play').onclick = () => setPlay(!playing);
+const step = d => { setPlay(false); const f = Math.round(age * 24 * 1000) / 1000; age = Math.max(0, Math.min(life, ((d > 0 ? Math.floor(f + 1e-3) : Math.ceil(f - 1e-3)) + d) / 24)); };
+$('back').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('scrub').oninput = e => { setPlay(false); age = e.target.value * life; };
+const fingers = new Map(), cv = $('view');
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); };
+cv.onpointermove = e => {
+  const was = fingers.get(e.pointerId); if (!was) return;
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  if (fingers.size === 2) { const g = gap(); fingers.set(e.pointerId, [e.clientX, e.clientY]); view.far = Math.min(20, Math.max(1.5, view.far * g / Math.max(gap(), 1))); return; }
+  view.yaw += (e.clientX - was[0]) * .008; view.pitch = Math.min(1.5, Math.max(-1.5, view.pitch + (e.clientY - was[1]) * .008));
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+};
+cv.onpointerup = cv.onpointercancel = e => fingers.delete(e.pointerId);
+cv.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(20, Math.max(1.5, view.far * Math.exp(e.deltaY * .0012))); }, { passive: false });
+function remake(set) {
+  const made = Burst.build(set), n = made.list.length;
+  stage.load(Burst.mesh(made.list)); life = made.life; age = Math.min(age, life);
+  $('boxes').textContent = n > BUDGET ? `${n.toLocaleString('en')} boxes: over the game’s limit of ${BUDGET.toLocaleString('en')}` : `${n.toLocaleString('en')} boxes of ${BUDGET.toLocaleString('en')}, ${life.toFixed(2)} s long`;
+  $('boxes').classList.toggle('over', n > BUDGET);
+  const p = t => t / life * 100, a = set.hole / 24, b = (set.hole + set.flash) / 24;
+  $('marks').innerHTML = [[0, a, '#6b7280'], [a, b, hex(set.white)], [b, life, '#3d5afe']].map(([x, y, c]) => `<div style="left:${p(x)}%;width:calc(${Math.max(0, p(y - x))}% - 2px);background:${c}"></div>`).join('');
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - was) / 1000); was = now;
+  const set = original ? Burst.defaults() : look;
+  if (dirty) { dirty = false; remake(set); }
+  if (playing) {
+    age += dt * choice.speed;
+    // A short dark pause between two bursts.
+    if (age >= life) { rest += dt; if (rest > .45) { rest = age = 0; if ($('vary').getAttribute('aria-pressed') === 'true') seed = Burst.hash(++throws + .25); } }
+  }
+  const g = choice.ground, gone = age >= life;
+  $('scrub').value = Math.min(1, age / life);
+  stage.draw(set, view, { pop: gone ? -1 : age, pose: Burst.held(set, age), seed }, GROUND[g], g === 'day', only && P.includes(tab) ? P.indexOf(tab) : -1);
+}
+function begin(saved) {
+  let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  restore(local); restore(saved);
+  buttons(); panel(); lookList(); setPlay(playing); if (!playing) age = 5 / 24;
+  try { stage = Stage($('view')); requestAnimationFrame(frame); } catch (e) { $('say').textContent = e.message; }
+  window.lab = { set: (a, p) => { age = a; setPlay(!!p); }, view: v => Object.assign(view, v), get look() { return look; } };
+}
+begin();
+}
+</script></body></html>
