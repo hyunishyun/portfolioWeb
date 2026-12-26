@@ -79,7 +79,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div id="deck"><div id="time"><span id="marks"></span><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time in the burst"></div>
 <div class="row"><div><button id="again" data-i="refresh">Replay</button><button id="play" data-i="toggle_off toggle_on_on">Play</button><button id="back" class="stroke" data-i="chevron_left" aria-label="One film frame back">Back</button><button id="next" class="stroke" data-i="chevron_right" aria-label="One film frame on">Next</button></div>
 <div class="sw" id="speed" role="group" aria-label="Speed"><button data-v="1" aria-pressed="true">1×</button><button data-v=".5" aria-pressed="false">½×</button><button data-v=".25" aria-pressed="false">¼×</button><button data-v=".1" aria-pressed="false">0.1×</button></div>
-<div class="sw" id="ground" role="group" aria-label="Background"><button data-v="night" aria-pressed="true">Night</button><button data-v="dusk" aria-pressed="false">Tunnel</button><button data-v="day" aria-pressed="false">White map</button></div>
+<div class="sw" id="ground" role="group" aria-label="Background"><button data-v="night" aria-pressed="true">Night</button><button data-v="dusk" aria-pressed="false">Tunnel</button><button data-v="white" aria-pressed="false">White</button><button data-v="day" aria-pressed="false" title="As the game shows it on its white maps">White map</button></div>
 <div><button id="vary" data-i="check_box_outline_blank check_box_on" aria-pressed="false" aria-label="A new throw of the boxes each time">Vary</button><button id="front" data-i="home">Front</button></div></div></div></main>
 <aside id="panel"><a class="home" href="breakable.html#burst-lab">Back to the devlog</a><h1>Box burst lab</h1>
 <div class="row" id="tools"><button id="undo" class="stroke" data-i="arrow_back">Undo</button><button id="redo" class="stroke" data-i="arrow_forward">Redo</button><button id="hold" data-i="star star_on" aria-pressed="false" aria-label="Hold to see the original">Original</button><button id="reset" class="danger" data-i="cancel">Reset all</button></div>
@@ -93,7 +93,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div class="in"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load" class="main" data-i="login" aria-label="Load the pasted settings">Load</button></div><p id="note" role="status"></p></section>
 <p id="credit">Icons: Material Symbols by Google, Apache 2.0. Button shapes adapted from <a href="https://www.figma.com/design/ePowOgk20mrdpsi4bPF3zB">Sci-fi UI Kit (Free)</a> by Duaa Almahyani, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="../js/burst-lab/burst.js"></script><script src="../js/burst-lab/stage.js"></script><script src="../js/burst-lab/icons.js"></script>
+<script src="../js/burst-lab/burst.js?v=2"></script><script src="../js/burst-lab/stage.js?v=2"></script><script src="../js/burst-lab/icons.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'burst-lab-1', P = Burst.PARTS, BUDGET = 5000;
@@ -129,7 +129,8 @@ const words = t => FRAME + t;
 function turn(b, on) { b.setAttribute('aria-pressed', on); const k = b.querySelector('.k'); if (k) k.querySelector('path').setAttribute('d', ICONS[on ? k.dataset.b : k.dataset.a]); }
 document.querySelectorAll('[data-i]').forEach(b => { const on = b.getAttribute('aria-pressed') === 'true'; b.classList.add('i'); b.innerHTML = face(b.dataset.i, b.textContent); if (on) turn(b, true); });
 const choice = { speed: '1', ground: 'night' };
-for (const id in choice) $(id).onclick = e => { const v = e.target.dataset.v; if (!v) return; choice[id] = v; for (const b of $(id).children) b.setAttribute('aria-pressed', b === e.target); if (id === 'ground') $('stage').classList.toggle('day', v === 'day'); };
+for (const id in choice) $(id).onclick = e => { const v = e.target.dataset.v; if (!v) return; choice[id] = v; for (const b of $(id).children) b.setAttribute('aria-pressed', b === e.target); if (id === 'ground') paper(); };
+function paper() { const g = choice.ground; $('stage').classList.toggle('day', g === 'day' || g === 'white'); $('say').textContent = g === 'day' ? 'On the white maps of the game only red keeps its colour. Choose White to see them all' : HINT; }
 $('wide').onclick = () => { const on = document.body.classList.toggle('wide'); turn($('wide'), on); };
 
 let look = Burst.defaults(), tab = 'all', only = false, looks = [], past = [], coming = [], original = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -210,7 +211,7 @@ $('load').onclick = () => { try { const x = JSON.parse($('paste').value); if (!x
 
 
 // ---------- the stage ----------
-const GROUND = { night: [.0012, .0008, .0011], dusk: [.075, .012, .11], day: [.80, .81, .83] };
+const HINT = 'Drag to look around, scroll to move closer', GROUND = { night: [.0012, .0008, .0011], dusk: [.075, .012, .11], white: [.80, .81, .83], day: [.80, .81, .83] };
 $('vary').onclick = () => { const on = $('vary').getAttribute('aria-pressed') !== 'true'; turn($('vary'), on); if (!on) seed = .5; };
 $('front').onclick = () => { view = { yaw: 0, pitch: 0, far: 7 }; };
 const setPlay = p => { playing = p; turn($('play'), p); };
@@ -251,7 +252,7 @@ function frame(now) {
   }
   const g = choice.ground, gone = age >= life;
   $('scrub').value = Math.min(1, age / life);
-  stage.draw(set, view, { pop: gone ? -1 : age, pose: Burst.held(set, age), seed }, GROUND[g], g === 'day', only && P.includes(tab) ? P.indexOf(tab) : -1);
+  stage.draw(set, view, { pop: gone ? -1 : age, pose: Burst.held(set, age), seed }, GROUND[g], g === 'day' ? 1 : g === 'white' ? 2 : 0, only && P.includes(tab) ? P.indexOf(tab) : -1);
 }
 function begin(saved) {
   let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch {}

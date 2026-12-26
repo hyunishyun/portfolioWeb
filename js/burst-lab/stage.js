@@ -30,7 +30,7 @@ void main(){
   else if(part==5){float k=fract(rnd*41.3);lit=k<.55?lits[5]:k<.8?mids[5]:inks[5];mid=lit*.5;ink=lit*.12;}
   else {lit=mid=ink=loose>.5?vec3(.92,.78,.50):vec3(.004,.004,.005);}
   if(day==1){ if(part!=0&&part!=6){float g=dot(lit,vec3(.3,.5,.2));lit=mix(vec3(.020,.022,.026),vec3(.20,.22,.24),g);mid=lit*.4;ink=vec3(.006,.007,.008);} }
-  if(white&&part!=6) lit=mid=ink=day==1?vec3(.006,.007,.008):tint;
+  if(white&&part!=6) lit=mid=ink=day>0?vec3(.006,.007,.008):tint;
   vLit=lit;vMid=mid;vInk=ink;
 }`, FRAG = `#version 300 es
 precision highp float; in vec4 vFace; in vec3 vLit,vMid,vInk,vNor; uniform float line; out vec4 o;
@@ -107,7 +107,7 @@ void main(){ vec3 c=vec3(0);
         gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, tris, gl.DYNAMIC_DRAW);
         count = tris.length;
       },
-      /// view: {yaw, pitch, far}; at: {pop, pose, seed}; back: 'night' | 'day' ...
+      /// view: {yaw, pitch, far}; at: {pop, pose, seed}; day: 0 dark, 1 the game's white maps (grey, only red stays), 2 white with every colour
       draw(set, view, at, ground, day, only) {
         fit();
         const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
@@ -127,7 +127,7 @@ void main(){ vec3 c=vec3(0);
           gl.uniform3fv(u('tint'), rgb(set.white)); gl.uniform4f(u('whenAt'), set.hole / 24, w, set.shrink, set.line); gl.uniform4f(u('flight'), Math.max(set.drag, .01), set.fall, set.scatter, set.spin);
           gl.uniform3fv(u('lits'), all('lit')); gl.uniform3fv(u('mids'), all('mid')); gl.uniform3fv(u('inks'), all('ink'));
           gl.uniform1f(u('pop'), at.pop); gl.uniform1f(u('pose'), at.pose); gl.uniform1f(u('seed'), at.seed); gl.uniform1f(u('scale'), set.size); gl.uniform1f(u('lean'), lean); gl.uniform1f(u('line'), set.line);
-          gl.uniform1i(u('day'), day ? 1 : 0); gl.uniform1i(u('only'), only);
+          gl.uniform1i(u('day'), day); gl.uniform1i(u('only'), only);
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
         }
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.f);
