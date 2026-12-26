@@ -98,7 +98,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div class="in"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load" class="main" data-i="login" aria-label="Load the pasted settings">Load</button></div><p id="note" role="status"></p></section>
 <p id="credit">Icons: Material Symbols by Google, Apache 2.0. Button shapes adapted from <a href="https://www.figma.com/design/ePowOgk20mrdpsi4bPF3zB">Sci-fi UI Kit (Free)</a> by Duaa Almahyani, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="../js/toy-lab/toy.js?v=3"></script><script src="../js/toy-lab/stage.js?v=3"></script><script src="../js/burst-lab/icons.js?v=2"></script>
+<script src="../js/toy-lab/toy.js?v=4"></script><script src="../js/toy-lab/stage.js?v=4"></script><script src="../js/burst-lab/icons.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'toy-lab-2', OLD = 'toy-lab-1', { POSES, defaults, Toy, Solid, norm } = ToyLab, FILES = '../media/breakable/toy-lab/';
@@ -139,7 +139,7 @@ const START = { Original: {},
   'No gravity': { ...WILD, fall: -.5, drag: 1.3, swirl: 13, life: 3.2, burst: 1.2, pop: 2, lift: 0, side: 1, flow: .25, stir: 1.2, blow: 3, sort: 3 },
   Dust: { ...WILD, points: 5000, size: .9, wait: .5, slip: .02, flow: .3, burst: 1, pop: 1.6, side: 6, swirl: 26, drag: 3.4, fall: 1.5, life: 2, streak: .02 },
   'Big dots': { ...WILD, power: .7, points: 300, size: 1.15, halftone: .9, streak: 0, slip: 0, melt: .26, wave: 0, fall: 14, bounce: .8, swirl: 0, life: 2, split: 0 },
-  Jelly: { full: 1, stiff: .12, wobble: .85, shock: 2.6, spread: 2.5, touch: 2, breathe: 1.2, crumble: .2, power: .3, bounce: .8 },
+  Jelly: { full: 1, stiff: .12, wobble: .85, shock: 2.6, spread: 2.5, touch: 3.5, breathe: 1.2, crumble: .2, power: .3, bounce: .8 },
   Sand: { full: 1, power: .05, loose: .2, crumble: 2.4, shock: .3, bite: .1, breathe: 0, swirl: .5, bounce: .1, streak: .01, life: 2.6, hold: .55, deep: from('#3a2408'), mid: from('#b98a4a'), high: from('#fff0cf'), warm: from('#e0b070'), inside: from('#8a5a2a') },
   Lantern: { full: 1, inner: 1.6, heat: 1.6, crumble: 1.2, deep: from('#160604'), mid: from('#6a1c08'), high: from('#ffb45a'), warm: from('#ff7a20'), inside: from('#ff9a2a'), swirl: 10, fall: 3, life: 1.8, glow: .9 },
   Embers: { ...WILD, power: .6, deep: from('#5a0d02'), mid: from('#e2470c'), high: from('#ffd98a'), warm: from('#ff6a1a'), fall: -2.5, swirl: 16, drag: 2.2, life: 2, size: .8, split: .2, glow: 1.1, light: 1.4, points: 2600 } };
@@ -322,7 +322,7 @@ function frame(now) {
   const live = toy.busy || queue.length || toy.whole || toy.holes.some(h => h.age < 2) || (toy.solid && (over || toy.moving || set().breathe > 0));
   if (!(playing && live) && now > awake) return;
   if (playing) feel();
-  if (playing) for (let left = real * choice.speed; left > 1e-5; left -= 1 / 60) advance(Math.min(left, 1 / 60));
+  if (playing) { const all = real * choice.speed, n = Math.ceil(all * 40 - .01); for (let i = 0; i < n; i++) advance(all / n); }
   stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0);
 }
 async function begin() {

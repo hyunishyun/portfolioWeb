@@ -94,3 +94,7 @@ test('its sliders too keep the numbers finite', () => {
     const n = toy.fill(look, out); for (let i = 0; i < n * 10; i++) if (!Number.isFinite(out[i]) || Math.abs(out[i]) > 200) assert.fail(`${k} = ${v}: ${out[i]}`);
   }
 });
+test('a slow computer takes longer steps, and the points still swing back', () => {
+  const look = { ...F, stiff: 3, wobble: 1, breathe: 0 }, toy = Solid(load('rifle'), look), g = toy.points; toy.shoot(look, chest(toy), front, [1, 0, 0]); let most = 0;
+  for (let k = 0; k < 400; k++) { toy.step(look, 1 / 40, null, null); for (let i = 0; i < g.n; i++) if (!toy.gone[i]) most = Math.max(most, Math.abs(g.x[i * 3] - g.rest[i * 3])); } assert.ok(most < .2, String(most));
+});

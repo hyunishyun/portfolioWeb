@@ -14,7 +14,7 @@
     deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), inside: rgb(1, .42, .05), // colours
     hue: 0, colour: 1, own: 0, vary: 0,
     hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3,                                        // breaking whole
-    full: 0, grain: .024, bite: .16, inner: 1, crumble: .5, shock: 1, spread: 5, stiff: 1, wobble: .35, touch: 1, breathe: .3, hold: .4 // full 1: all of it is points, inside too
+    full: 0, grain: .024, bite: .16, inner: 1, crumble: .5, shock: 1, spread: 5, stiff: 1, wobble: .35, touch: 2.2, breathe: .3, hold: .4 // full 1: all of it is points, inside too
   });
   const fract = v => v - Math.floor(v), hash = (x, y, z) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
   const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -339,7 +339,7 @@
       const o = i * 6, a = i * 3, [x, y, z] = [list[o], list[o + 1], list[o + 2]];
       for (let k = 0; k < 3; k++) { g.rest[a + k] = g.x[a + k] = list[o + k]; g.nor[a + k] = list[o + 3 + k]; }
       g.h[a] = hash(x * 3.7 + 1, z, y); g.h[a + 1] = hash(x + 1.7, y + 2.7, z + 1.7); g.h[a + 2] = hash(z + 3.1, x + 3.1, y + 4.1);
-      g.tone[i] = i < outer ? tone(list[o + 3], list[o + 4], list[o + 5]) : 0;
+      g.tone[i] = i < outer ? tone(list[o + 3], list[o + 4], list[o + 5]) : .5;
       if (i < outer) shown[i] = g.bare[i] = 1;
     }
     /// It is no longer part of the soldier: from when seconds on 'from' moves it. What comes from inside shines by itself.
@@ -392,7 +392,7 @@
       const live = waves.map((w, i) => [w, was[i] * S.spread, w.age * S.spread]).filter(([w, a]) => w.at && a < 3 && S.shock > 0); let most = 0; loose = 0;
       for (let i = 0; i < n; i++) {
         const a = i * 3, b = a + 1, c = a + 2; if (off[i] > 2.3 * S.life) continue;
-        if (shown[i]) g.bare[i] = Math.min(1, g.bare[i] + dt * 5); g.hot[i] = i < outer ? g.hot[i] * cool : g.hot[i] + (.02 - g.hot[i]) * (1 - cool);
+        if (shown[i]) g.bare[i] = Math.min(1, g.bare[i] + dt * 5); else g.bare[i] *= Math.exp(-3 * dt); g.hot[i] = i < outer ? g.hot[i] * cool : g.hot[i] + (.02 - g.hot[i]) * (1 - cool);
         const from = why[i], since = from ? from.age - g.when[i] : -1;
         if (off[i] < 0 && since >= 0 && !from.drop && !from.all) pour(g, i, from, S, since, dt, tick);
         else if (off[i] < 0 && since > 0) {
@@ -410,7 +410,7 @@
           }
           if (hand && S.touch > 0) {
             const px = x[a] - hand.at[0], py = x[b] - hand.at[1], pz = x[c] - hand.at[2], d = Math.hypot(px, py, pz), near = 1 - d / .24;
-            if (near > 0) { const p = near * S.touch * dt, o = 70 / (d + .03); v[a] += (px * o + hand.push[0] * 26) * p; v[b] += (py * o + hand.push[1] * 26) * p; v[c] += (pz * o + hand.push[2] * 26) * p; }
+            if (near > 0) { if (!shown[i]) g.bare[i] = Math.min(.9, g.bare[i] + near * dt * 9); const p = near * S.touch * dt, o = 70 / (d + .03); v[a] += (px * o + hand.push[0] * 26) * p; v[b] += (py * o + hand.push[1] * 26) * p; v[c] += (pz * o + hand.push[2] * 26) * p; }
           }
           const life = S.breathe * .012, ex = rest[a] + life * Math.sin(rest[b] * 9 + time * 1.9 + h[a]), ey = rest[b] + life * .6 * Math.sin(rest[c] * 11 + rest[a] * 7 + time * 1.4 + h[b]), ez = rest[c] + life * Math.sin(rest[b] * 7 - time * 1.6 + rest[a] * 5 + h[c]);
           v[a] = (v[a] + (ex - x[a]) * k * dt) * damp; v[b] = (v[b] + (ey - x[b]) * k * dt) * damp; v[c] = (v[c] + (ez - x[c]) * k * dt) * damp;
