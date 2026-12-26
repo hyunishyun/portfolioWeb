@@ -5,17 +5,30 @@
   const rgb = (r, g, b) => ({ r, g, b });
   /// The look of the game.
   const defaults = () => ({
+    power: .45, loose: .7, room: 1.5, stagger: .3,                                                   // how much of it all
     melt: .20, run: 1.6, drip: .38, wave: 1, rim: .035, heat: 1, warm: rgb(.62, .42, 1), points: 1500, // the melted part
     wait: .27, slip: .09, flow: 1, sway: .07, hang: 1, strands: 38,                                  // running down
     core: .075, pop: 4.5, burst: 3.2, back: .45, side: 3.5, lift: 1, mess: 1,                        // the bursts
-    fall: 10, drag: 1.9, swirl: 7, bounce: .45, life: 1, stir: .5,                                   // in the air
+    fall: 10, drag: 1.9, swirl: 4, bounce: .45, life: 1, stir: .5,                                   // in the air
     size: 1, halftone: .7, streak: .032, longest: .55, light: 1, split: 1, glow: .45,                // a point
     deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), // colours
+    hue: 0, colour: 1, own: 0, vary: 0,
     hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3                                         // breaking whole
   });
   const fract = v => v - Math.floor(v), hash = (x, y, z) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
   const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const norm = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); };
+
+  /// The colours as they are drawn: the points can take on the plastic's own, then all are turned round the colour wheel and made paler or stronger.
+  function colours(S) {
+    const a = S.hue * Math.PI / 180, c = Math.cos(a), s = Math.sin(a) / Math.sqrt(3), k = (1 - c) / 3, out = {};
+    const from = { deep: [.35, 0], mid: [1.7, .01], high: [2.6, .3] };
+    for (const n in from) {
+      const p = ['r', 'g', 'b'].map(x => S[n][x] * (1 - S.own) + (S.paint[x] * from[n][0] + from[n][1]) * S.own), t = p.map((v, i) => v * (c + k) + p[(i + 1) % 3] * (k - s) + p[(i + 2) % 3] * (k + s)), grey = t[0] * .3 + t[1] * .59 + t[2] * .11;
+      out[n] = t.map(v => Math.max(0, grey + (v - grey) * S.colour));
+    }
+    return out;
+  }
 
   /// A file of media/breakable/toy-lab: points, triangles, places, places in the picture of the folds, corners, normals.
   function read(buffer) {
@@ -148,17 +161,21 @@
             if (g.all) {
               if (since > 0) {
                 // It breaks off by itself, with a share of the blow of its own. The lighter the point, the faster it runs out along its row.
-                const blow = S.blow * (.15 + .75 * h1 * h1), out = S.open * (.6 + 2.2 * h2) / (far + .2), row = Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
-                v[a] += from.way[0] * blow + rx * out + ox * 1.6 + from.sort[0] * row; v[b] += from.way[1] * blow + ry * out + oy * 1.6 + from.sort[1] * row; v[c] += from.way[2] * blow + rz * out + oz * 1.6 + from.sort[2] * row;
+                const stay = fract(h2 * 7.3 + h1 * 3.1) >= S.loose, P = stay ? .06 : S.power, blow = P * S.blow * (.15 + .75 * h1 * h1), out = P * S.open * (.6 + 2.2 * h2) / (far + .2), row = P * Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
+                v[a] += from.way[0] * blow + rx * out + ox * 1.6 * P + from.sort[0] * row; v[b] += from.way[1] * blow + ry * out + oy * 1.6 * P + from.sort[1] * row; v[c] += from.way[2] * blow + rz * out + oz * 1.6 * P + from.sort[2] * row;
                 off[i] = 0;
               }
             } else {
-              const s = g.strand[i], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + .3 * h2), core = far < S.core;
-              if (core || since > last) {
+              const s = g.strand[i], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + S.stagger * h2), core = far < S.core;
+              if ((core || since > last) && fract(h2 * 7.3 + h1 * 3.1) >= S.loose) {
+                // This one does not burst: it lets go and drops.
+                v[a] = v[a] * .5 + ox * .25; v[b] *= .7; v[c] = v[c] * .5 + oz * .25 - from.way[2] * .12;
+                off[i] = 0;
+              } else if (core || since > last) {
                 // The middle bursts under the bullet, a strand when it has run out: each point its own way, mostly back towards the shot.
                 let wx = ox + nor[a] * .35 - from.way[0] * S.back, wy = oy + nor[b] * .35 - from.way[1] * S.back, wz = oz + nor[c] * .35 - from.way[2] * S.back;
-                const k = (1.6 * Math.min(1, S.burst) + (core ? S.pop : S.burst) * h1) / (Math.hypot(wx, wy, wz) || 1), row = S.side * light * h3;
-                v[a] = v[a] * .4 + wx * k + from.sort[0] * row; v[b] = v[b] * .4 + wy * k + from.sort[1] * row + S.lift * (.9 + 1.6 * h3); v[c] = v[c] * .4 + wz * k + from.sort[2] * row;
+                const k = S.power * (1.6 * Math.min(1, S.burst) + (core ? S.pop : S.burst) * h1) / (Math.hypot(wx, wy, wz) || 1), row = S.power * S.side * light * h3;
+                v[a] = v[a] * .4 + wx * k + from.sort[0] * row; v[b] = v[b] * .4 + wy * k + from.sort[1] * row + S.power * S.lift * (.9 + 1.6 * h3); v[c] = v[c] * .4 + wz * k + from.sort[2] * row;
                 off[i] = 0;
               } else if (since < slow) {
                 // Not yet: a bad picture, its rows slip sideways and spring back.
@@ -185,6 +202,9 @@
             const w = S.swirl * dt, X = x[a], Y = x[b], Z = x[c];
             v[a] += Math.sin(Y * 5.1 + time * 2.3 + (h1 - .5) * 3) * Math.cos(Z * 3.7 - time * 1.7) * w; v[b] += Math.sin(Z * 5.1 + time * 2.3 + (h2 - .5) * 3) * Math.cos(X * 3.7 - time * 1.7) * w; v[c] += Math.sin(X * 5.1 + time * 2.3 + (h3 - .5) * 3) * Math.cos(Y * 3.7 - time * 1.7) * w;
             v[a] *= calm; v[b] *= calm; v[c] *= calm;
+            // Nothing flies further from the hit than there is room: the air gets thick there.
+            const ex = X - rest[a], ey = Math.max(0, Y - rest[b]), ez = Z - rest[c], over = Math.hypot(ex, ey, ez) / S.room - .6;
+            if (over > 0) { const k = Math.exp(-14 * over * dt); v[a] *= k; v[c] *= k; if (v[b] > 0) v[b] *= k; }
           }
           x[a] += v[a] * dt; x[b] += v[b] * dt; x[c] += v[c] * dt;
           if (off[i] >= 0 && x[b] < .02) { x[b] = .02; v[b] = Math.abs(v[b]) * S.bounce * (.55 + .9 * h2); v[a] *= .8; v[c] *= .8; }
@@ -194,17 +214,17 @@
       groups = groups.filter(g => g.live);
     }
 
-    /// For the picture, 8 numbers a point: place, speed, light, width. Returns how many points there are.
+    /// For the picture, 9 numbers a point: place, speed, light, width, and its own number: which of three colours, and a share of 1. Returns how many points there are.
     function fill(S, out) {
       let k = 0;
       for (const g of groups) for (let i = 0; i < g.n; i++) {
         const o = g.off[i], h = g.h[i * 3]; if (g.lit[i] <= 0) continue;
         const left = o < 0 ? 1 : 1 - smooth(.75 + .8 * h, 1.15 + 1.1 * h, o / S.life); if (left <= 0) continue;
-        if ((k + 1) * 8 > out.length) return k;
+        if ((k + 1) * 9 > out.length) return k;
         // Halftone: the lighter, the larger.
         const wide = .015 * (1 - S.halftone + S.halftone * Math.sqrt(g.tone[i])) * S.size * (g.pitch / .021) * g.lit[i] * left * 1.1;
-        const j = k++ * 8, a = i * 3;
-        out[j] = g.x[a]; out[j + 1] = g.x[a + 1]; out[j + 2] = g.x[a + 2]; out[j + 3] = g.v[a]; out[j + 4] = g.v[a + 1]; out[j + 5] = g.v[a + 2]; out[j + 6] = g.tone[i]; out[j + 7] = wide;
+        const j = k++ * 9, a = i * 3;
+        out[j] = g.x[a]; out[j + 1] = g.x[a + 1]; out[j + 2] = g.x[a + 2]; out[j + 3] = g.v[a]; out[j + 4] = g.v[a + 1]; out[j + 5] = g.v[a + 2]; out[j + 6] = g.tone[i]; out[j + 7] = wide; out[j + 8] = i % 3 + g.h[a + 1] * .99;
       }
       return k;
     }
@@ -227,5 +247,5 @@
     }
     return { shape, shoot, shatter, step, fill, pick, get holes() { return holes; }, get whole() { return whole; }, get groups() { return groups; }, get busy() { return groups.length > 0; } };
   }
-  root.ToyLab = { POSES, HOLES, defaults, read, rows, tone, Toy, norm };
+  root.ToyLab = { POSES, HOLES, defaults, colours, read, rows, tone, Toy, norm };
 })(globalThis);

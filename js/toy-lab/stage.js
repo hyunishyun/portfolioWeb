@@ -31,8 +31,8 @@ void main(){
   if(!gl_FrontFacing){ body=body*.22+warm*.08; shine=vec3(0); fresnel=0.; }
   body+=warm*hot*heat;
   o=vec4(day>0?body*1.1+shine+vec3(.12,.24,.17)*fresnel:body+shine+vec3(.08,.15,.11)*fresnel,1);
-}`, DOT_V = HEAD + `layout(location=0) in vec3 pos; layout(location=1) in vec3 vel; layout(location=2) in vec2 own;
-uniform mat4 vp; uniform vec3 eye,deep,mid,high; uniform float streak,longest,light,split; out vec2 disc; flat out vec3 col;
+}`, DOT_V = HEAD + `layout(location=0) in vec3 pos; layout(location=1) in vec3 vel; layout(location=2) in vec3 own;
+uniform mat4 vp; uniform vec3 eye,deep,mid,high; uniform float streak,longest,light,split,vary; out vec2 disc; flat out vec3 col;
 void main(){
   float tone=own.x,wide=own.y; vec3 to=eye-pos; float d=length(to);
   wide=wide>.0003?max(wide,d*.0008):0.; wide*=smoothstep(.25,.7,d);
@@ -43,8 +43,9 @@ void main(){
   vec2 k=c==0?vec2(-1.7321,-1):c==1?vec2(1.7321,-1):vec2(0,2);
   disc=k; vec3 ws=pos+along*k.x*(wide+(wide>0.?s:0.))+across*k.y*wide*mix(1.,.6,clamp(s*8.,0.,1.))+face*.004;
   // By how light the picture is there; red, green and blue points side by side, as on a picture tube.
-  vec3 p=mix(mix(deep,mid,smoothstep(.02,.42,tone)),high,smoothstep(.36,.9,tone)); int gun=gl_InstanceID%3;
+  vec3 p=mix(mix(deep,mid,smoothstep(.02,.42,tone)),high,smoothstep(.36,.9,tone)); int gun=int(own.z); float h=fract(own.z)*6.2832;
   p*=mix(vec3(1),gun==0?vec3(1.35,.72,.95):gun==1?vec3(.72,1.18,1.05):vec3(.92,.95,1.25),split);
+  p*=mix(vec3(1),1.+.95*cos(h+vec3(0,2.1,4.2)),vary);
   col=max(p,0.)*light*1.1; gl_Position=vp*vec4(ws,1);
 }`, DOT_F = HEAD + `in vec2 disc; flat in vec3 col; out vec4 o;
 void main(){ float r=length(disc),soft=max(fwidth(r),.001),cover=clamp((1.-r)/soft+.5,0.,1.); if(cover<.05) discard; o=vec4(col*(.72+.5*max(0.,1.-r*r)),cover); }`,
@@ -84,10 +85,10 @@ void main(){ vec3 c=vec3(0);
     };
     const body = program(BODY_V, BODY_F), dots = program(DOT_V, DOT_F), post = program(QUAD, POST);
     const none = gl.createVertexArray(), bodyVao = gl.createVertexArray(), dotVao = gl.createVertexArray(), bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), dotBuf = gl.createBuffer();
-    const cloud = new Float32Array(8 * 40000), folds = gl.createTexture();
+    const cloud = new Float32Array(9 * 40000), folds = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, folds); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 255, 128, 255]));
     gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferData(gl.ARRAY_BUFFER, cloud.byteLength, gl.DYNAMIC_DRAW);
-    [[3, 0], [3, 3], [2, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, o * 4); gl.vertexAttribDivisor(i, 1); });
+    [[3, 0], [3, 3], [3, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o * 4); gl.vertexAttribDivisor(i, 1); });
     gl.bindVertexArray(null);
     let count = 0, W = 0, H = 0, ms, scene, chain = [];
     const target = (w, h) => {
@@ -150,8 +151,8 @@ void main(){ vec3 c=vec3(0);
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
         }
         if (n) {
-          const u = dots.u; gl.useProgram(dots.p); gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cloud, 0, n * 8);
-          gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); for (const k of ['deep', 'mid', 'high']) gl.uniform3fv(u(k), rgb(S[k])); for (const k of ['streak', 'longest', 'light', 'split']) gl.uniform1f(u(k), S[k]);
+          const u = dots.u; gl.useProgram(dots.p); gl.bindVertexArray(dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cloud, 0, n * 9);
+          gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); const drawn = ToyLab.colours(S); for (const k in drawn) gl.uniform3fv(u(k), drawn[k]); for (const k of ['streak', 'longest', 'light', 'split', 'vary']) gl.uniform1f(u(k), S[k]);
           gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         }
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.f);
