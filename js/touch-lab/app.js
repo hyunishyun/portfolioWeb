@@ -3,13 +3,13 @@
   const { Stage, M, V, HEAD, LIGHT, ball } = TouchGL, $ = i => document.getElementById(i), cv = $('view'), KEY = 'touch-lab-1', { min, max } = Math;
   let st; try { st = new Stage(cv); } catch (e) { $('say').textContent = 'This page needs WebGL 2, which this browser does not have.'; throw e; }
   const DEFS = TouchScenes, made = {}, saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-  let load = 0, since = 0, now = null, def = null, speed = 1, last = 0, idle = 99, session = null, space = null, floorSpace = null, auto = true, halted = false;
+  let load = 0, pace = .016, since = 0, now = null, def = null, speed = 1, last = 0, idle = 99, session = null, space = null, floorSpace = null, auto = true, halted = false;
   const cam = { yaw: 0, tilt: .06, far: 1 }, hand = () => ({ p: [0, -9, 0], q: [0, -9, 0], v: [0, 0, 0], down: false, hit: false, on: false }), hands = [hand(), hand()];
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
   function go(key) {
     def = DEFS.find(d => d.key === key) || DEFS[0]; if (!made[def.key]) { made[def.key] = def.make(st); const mine = saved[def.key]; if (mine) for (const [k, , , lo, hi] of made[def.key].list) if (Number.isFinite(mine[k])) made[def.key].set[k] = min(hi, max(lo, mine[k])); }
-    now = made[def.key]; load = since = 0; now.reset(); Object.assign(cam, { yaw: now.view?.[0] ?? 0, tilt: now.view?.[1] ?? .06, far: 1 }); idle = 99; for (const h of hands) { h.down = h.hit = false; } for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.k === def.key);
+    now = made[def.key]; load = since = 0; pace = .016; now.reset(); Object.assign(cam, { yaw: now.view?.[0] ?? 0, tilt: now.view?.[1] ?? .06, far: 1 }); idle = 99; for (const h of hands) { h.down = h.hit = false; } for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.k === def.key);
     $('say').textContent = def.hint; $('stage').classList.toggle('day', def.key !== 'field'); $('by').textContent = `A study after ${def.by}`; panel(); if (location.hash.slice(1) !== def.key) history.replaceState(null, '', '#' + def.key); if (session) stand();
   }
 
@@ -68,11 +68,11 @@
     idle += dt; const d = dt * speed; st.time += d; const slow = hands.map(h => ({ ...h, v: h.v }));
     const t0 = performance.now(); if (d > 0) now.step(d, slow, auto && idle > (def.key === 'blast' ? 4 : 2.5));
     // A slower machine, or a headset, gets fewer bodies rather than fewer pictures.
-    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && load > (session ? 6.5 : 11) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
+    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && load > 2)) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
   }
   function size() { const r = min(devicePixelRatio || 1, 2), w = max(2, Math.round(cv.clientWidth * r)), h = max(2, Math.round(cv.clientHeight * r)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
   function draw() { size(); st.frame(now, [camera()], null); }
-  function tick(ms) { if (session || halted) return; requestAnimationFrame(tick); if (st.gl.isContextLost()) return; const dt = min(.034, max(.001, (ms - last) / 1000)); last = ms; step(dt); draw(); }
+  function tick(ms) { if (session || halted) return; requestAnimationFrame(tick); if (st.gl.isContextLost()) return; const dt = min(.034, max(.001, (ms - last) / 1000)); last = ms; pace += (dt - pace) * .04; step(dt); draw(); }
 
   // ---------- two eyes ----------
   /// The person stands an arm's length from the thing, or further back from a fire. The floor is their own floor.
