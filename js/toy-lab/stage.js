@@ -72,17 +72,40 @@ void main(){ vec3 c=vec3(0);
   else { c=A(vec2(0)); if(mode==5) c+=texture(b,uv).rgb*glow; c=film>0.?1.-exp(-max(c,0.)):clamp(c,0.,1.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); }
   o=vec4(c,1);
 }`;
-  const LINE_V = HEAD + LAMP + `layout(location=0) in vec3 pos; layout(location=1) in vec3 way; layout(location=2) in vec4 own;
-uniform mat4 vp; uniform vec3 eye; out float x; flat out float black; out float bright;
+  const LINE_V = HEAD + LAMP + `layout(location=0) in vec3 pos; layout(location=1) in vec3 way; layout(location=2) in vec3 own;
+uniform mat4 vp; uniform vec3 eye; out float x; out float bright;
 void main(){
   vec3 to=eye-pos; float d=length(to),wide=max(own.y,d*.0007); vec3 across=cross(way,to); float l=length(across); across=l>1e-7?across/l:vec3(0);
-  black=own.w; x=own.x*(own.w>.5?1.:6.); bright=own.w>.5?shone(pos):own.z*own.y/wide;
-  gl_Position=vp*vec4(pos+across*own.x*wide*(own.w>.5?1.:6.),1);
-}`, LINE_F = HEAD + `in float x; flat in float black; in float bright; uniform vec3 edge; out vec4 o;
+  x=own.x*6.; bright=own.z*own.y/wide;
+  gl_Position=vp*vec4(pos+across*own.x*wide*6.,1);
+}`, LINE_F = HEAD + `in float x; in float bright; uniform vec3 edge; out vec4 o;
 void main(){
-  // A cable stays black, only its rim takes the light.
-  if(black>.5) o=vec4(vec3(.0008,.0006,.002)+edge*bright*(.012+.2*pow(abs(x),5.)),1);
-  else { float a=abs(x); o=vec4(edge*bright*(exp(-a*a*1.3)+.07*max(0.,1.-a/6.)/(1.+a*a)),0); }
+  float a=abs(x); o=vec4(edge*bright*(exp(-a*a*1.3)+.07*max(0.,1.-a/6.)/(1.+a*a)),0);
+}`, POOL_V = HEAD + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec2 own;
+uniform vec3 eye,ax,ay,az; uniform vec2 lens; uniform float least; out vec2 p; flat out vec2 A,B; flat out vec4 size; flat out vec3 more;
+void main(){
+  // A piece of the liquid as the eye sees it, in heights of the picture.
+  vec3 u=a.xyz-eye,v=b.xyz-eye; float wa=max(dot(u,az),.06),wb=max(dot(v,az),.06); A=vec2(dot(u,ax),dot(u,ay))/wa/lens.y; B=vec2(dot(v,ax),dot(v,ay))/wb/lens.y;
+  size=vec4(max(a.w/wa/lens.y,least),max(b.w/wb/lens.y,least),a.w,b.w); more=vec3(wa,wb,own.x); if(dot(u,az)<.06||dot(v,az)<.06) size=vec4(0);
+  vec2 t=B-A; float l=length(t),far=max(size.x,size.y)*2.3; t=l>1e-6?t/l:vec2(1,0); int i=gl_VertexID; vec2 c=vec2(i==1||i==2||i==4,i==2||i==4||i==5)*2.-1.;
+  p=mix(A,B,c.x*.5+.5)+t*c.x*far+vec2(-t.y,t.x)*c.y*far; gl_Position=vec4(p.x*lens.y/lens.x,p.y,0,1);
+}`, POOL_F = HEAD + `in vec2 p; flat in vec2 A,B; flat in vec4 size; flat in vec3 more; out vec4 o;
+void main(){
+  // How deep in the liquid: 1 at its skin, more inside; where pieces meet it adds up, so they run together.
+  vec2 t=B-A; float h=clamp(dot(p-A,t)/max(dot(t,t),1e-9),0.,1.),r=mix(size.x,size.y,h); if(r<=0.) discard; float f=exp(4.-4.*length(p-A-t*h)/r); if(f<.008) discard;
+  o=vec4(f,f*mix(more.x,more.y,h),f*more.z,f*mix(size.z,size.w,h));
+}`, SKIN_F = HEAD + LAMP + `in vec2 uv; uniform sampler2D pool; uniform vec2 px,clip,lens; uniform vec3 eye,ax,ay,az; out vec4 o;
+float deep(vec2 v){ return log(max(texture(pool,uv+v*px).r,1e-3)); }
+void main(){
+  vec4 t=texture(pool,uv); if(t.r<.7) discard; vec3 k=t.gba/t.r;
+  vec2 g=vec2(deep(vec2(1.5,0))-deep(vec2(-1.5,0)),deep(vec2(0,1.5))-deep(vec2(0,-1.5))); float l=length(g),q=clamp(1.-log(t.r)*.25,0.,1.),up=sqrt(1.-q*q);
+  vec2 s=l>1e-5?-g/l*q:vec2(0); vec3 n=normalize(ax*s.x+ay*s.y-az*max(up,.05)); vec2 e=(uv*2.-1.)*lens; float w=k.x-k.z*up; vec3 at=eye+(az+ax*e.x+ay*e.y)*w,v=normalize(eye-at),r=reflect(-v,n),c=vec3(.0012,.0008,.003);
+  float rim=pow(1.-max(dot(n,v),0.),3.),all=shone(at);
+  // Black and wet: nothing but what it mirrors, the light next to it and a pale window overhead.
+  for(int i=0;i<lamps;i++){ vec3 a=lamp[i*2].xyz,b=lamp[i*2+1].xyz-a,m=a+b*clamp(dot(at-a,b)/max(dot(b,b),1e-6),0.,1.)-at; float d=length(m),z=max(dot(r,m/max(d,1e-4)),0.); c+=(edge+.03)*lamp[i*2].w/(.25+4.*d*d)*(5.*pow(z,90.)+.03*pow(z,8.)); }
+  float window=smoothstep(.72,.8,r.y)*smoothstep(-.5,-.4,dot(r,ax))*(1.-smoothstep(.15,.25,dot(r,ax)));
+  c+=(edge*.8+.05)*(window*(.5+.6*all)+pow(rim,1.6)*(.1+.5*all))+edge*(k.y*2.*pow(up,6.)+11.*smoothstep(.22,.62,k.y)*up);
+  gl_FragDepth=clamp((clip.x+clip.y/w)*.5+.5,0.,1.); o=vec4(c,smoothstep(.75,1.25,t.r));
 }`, HAZE_F = HEAD + LAMP + `in vec2 uv; uniform vec3 eye,ax,ay,az; uniform vec2 lens; uniform float haze,share,time; out vec4 o;
 float h(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
 float soft(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -120,7 +143,7 @@ void main(){
       const at = {};
       return { p, u: n => at[n] ??= gl.getUniformLocation(p, n) };
     };
-    const body = program(BODY_V, BODY_F), dots = program(DOT_V, DOT_F), post = program(QUAD, POST), lines = program(LINE_V, LINE_F), fog = program(QUAD, HAZE_F);
+    const body = program(BODY_V, BODY_F), dots = program(DOT_V, DOT_F), post = program(QUAD, POST), lines = program(LINE_V, LINE_F), fog = program(QUAD, HAZE_F), pour = float ? program(POOL_V, POOL_F) : null, skin = float ? program(QUAD, SKIN_F) : null;
     const none = gl.createVertexArray(), bodyVao = gl.createVertexArray(), dotVao = gl.createVertexArray(), bufs = [0, 1, 2, 3].map(() => gl.createBuffer()), dotBuf = gl.createBuffer();
     const cloud = new Float32Array(10 * 80000), folds = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, folds); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 255, 128, 255]));
@@ -129,8 +152,11 @@ void main(){
     gl.bindVertexArray(null);
     const strips = new Float32Array(ToyBlade.SIZE * 72000), lineVao = gl.createVertexArray(), lineBuf = gl.createBuffer();
     gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, strips.byteLength, gl.DYNAMIC_DRAW);
-    [[3, 0], [3, 3], [4, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o * 4); }); gl.bindVertexArray(null);
-    let count = 0, W = 0, H = 0, ms, scene, chain = [];
+    [[3, 0], [3, 3], [3, 6]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, ToyBlade.SIZE * 4, o * 4); }); gl.bindVertexArray(null);
+    const wet = new Float32Array(10 * 4000), wetVao = gl.createVertexArray(), wetBuf = gl.createBuffer();
+    gl.bindVertexArray(wetVao); gl.bindBuffer(gl.ARRAY_BUFFER, wetBuf); gl.bufferData(gl.ARRAY_BUFFER, wet.byteLength, gl.DYNAMIC_DRAW);
+    [[4, 0], [4, 4], [2, 8]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o * 4); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null);
+    let count = 0, W = 0, H = 0, ms, scene, pool, chain = [];
     const target = (w, h) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -142,6 +168,7 @@ void main(){
       const r = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(canvas.clientWidth * r)), h = Math.max(2, Math.round(canvas.clientHeight * r));
       if (w === W && h === H) return;
       W = canvas.width = w; H = canvas.height = h;
+      if (pool) drop(pool); pool = null;
       if (scene) { drop(scene); chain.forEach(c => { drop(c.a); drop(c.b); }); gl.deleteFramebuffer(ms.f); gl.deleteRenderbuffer(ms.c); gl.deleteRenderbuffer(ms.d); }
       const s = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
       ms = { f: gl.createFramebuffer(), c: gl.createRenderbuffer(), d: gl.createRenderbuffer() };
@@ -180,16 +207,25 @@ void main(){
         const tz = -dot(z, eye); vp.push(-dot(x, eye) * f / aspect, -dot(y, eye) * f, tz * A + B, tz);
         gl.bindFramebuffer(gl.FRAMEBUFFER, ms.f); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.frontFace(gl.CW);
         gl.clearColor(...ground, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        const held = sword && !day ? sword.blade.lamps(S, LAMPS) : [], strip = sword && !day ? sword.blade.fill(sword.dark ? S : { ...S, cables: 0 }, strips) : { n: 0, black: 0 }, dark = sword?.dark && !day;
+        const held = sword && !day ? sword.blade.lamps(S, LAMPS) : [], strip = sword && !day ? sword.blade.fill(S, strips) : 0, drops = sword && !day && float ? sword.blade.goo(S, wet) : 0, dark = sword?.dark && !day;
         const lit = u => { gl.uniform3fv(u('edge'), rgb(sword && !day ? sword.blade.edge(S) : S.edge)); gl.uniform1i(u('lamps'), held.length); if (held.length) gl.uniform4fv(u('lamp[0]'), held.flat()); };
         const mist = share => {
-          if (!held.length || !(S.haze > 0) || !float) return; const u = fog.u; gl.useProgram(fog.p); gl.bindVertexArray(none); lit(u);
-          gl.uniform3fv(u('eye'), eye); gl.uniform3fv(u('ax'), x); gl.uniform3fv(u('ay'), y); gl.uniform3fv(u('az'), z); gl.uniform2f(u('lens'), aspect / f, 1 / f); gl.uniform1f(u('haze'), S.haze); gl.uniform1f(u('share'), share * (dark ? 1 : .35)); gl.uniform1f(u('time'), sword.time);
+          if (!held.length || !(S.haze > 0) || !float) return; const u = fog.u; gl.useProgram(fog.p); gl.bindVertexArray(none); lit(u); sight(u);
+          gl.uniform1f(u('haze'), S.haze); gl.uniform1f(u('share'), share * (dark ? 1 : .35)); gl.uniform1f(u('time'), sword.time);
           gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
         };
-        const strand = (from, n) => { if (!n) return; const u = lines.u; gl.useProgram(lines.p); gl.bindVertexArray(lineVao); lit(u); gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); gl.drawArrays(gl.TRIANGLES, from, n); };
-        if (strip.n) { gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, strips, 0, strip.n * ToyBlade.SIZE); }
-        mist(.8); strand(0, strip.black);
+        const strand = n => { const u = lines.u; gl.useProgram(lines.p); gl.bindVertexArray(lineVao); lit(u); gl.uniformMatrix4fv(u('vp'), false, vp); gl.uniform3fv(u('eye'), eye); gl.drawArrays(gl.TRIANGLES, 0, n); };
+        if (strip) { gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, strips, 0, strip * ToyBlade.SIZE); }
+        const sight = u => { gl.uniform3fv(u('eye'), eye); gl.uniform3fv(u('ax'), x); gl.uniform3fv(u('ay'), y); gl.uniform3fv(u('az'), z); gl.uniform2f(u('lens'), aspect / f, 1 / f); };
+        if (drops) {
+          // How deep the liquid is, into a picture of its own; its skin is drawn from that further down.
+          const half = devicePixelRatio > 1 ? 1 : 0; pool ??= target(W >> half, H >> half);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, pool.f); gl.viewport(0, 0, pool.w, pool.h); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(pour.p); gl.bindVertexArray(wetVao); gl.bindBuffer(gl.ARRAY_BUFFER, wetBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, wet, 0, drops * 10); sight(pour.u); gl.uniform1f(pour.u('least'), 1.6 / pool.h);
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, drops); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, ms.f); gl.viewport(0, 0, W, H);
+        }
+        mist(.8);
         const whole = toy?.whole, n = toy ? toy.fill(S, cloud) : 0;
         if (toy && !toy.solid && !(whole && whole.age * whole.run > 4)) {
           const u = body.u; gl.useProgram(body.p); gl.bindVertexArray(bodyVao);
@@ -206,8 +242,13 @@ void main(){
           lit(u); gl.uniform1f(u('base'), dark ? S.dark : 1);
           gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         }
-        mist(.2);
-        if (strip.n > strip.black) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -8); strand(strip.black, strip.n - strip.black); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); }
+        if (drops) {
+          const u = skin.u; gl.useProgram(skin.p); gl.bindVertexArray(none); lit(u); sight(u); gl.uniform2f(u('px'), 1 / pool.w, 1 / pool.h); gl.uniform2f(u('clip'), A, B);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pool.t); gl.uniform1i(u('pool'), 0);
+          gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, null);
+        }
+        mist(drops ? .05 : .2);
+        if (strip) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -8); strand(strip); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); }
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.f);
         gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
         gl.disable(gl.DEPTH_TEST); gl.useProgram(post.p); gl.bindVertexArray(none);
