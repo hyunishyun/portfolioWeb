@@ -2,6 +2,26 @@
 // processor: every point has its own place and speed. Metres and seconds; x right, y up, z the way the soldier faces (left-handed).
 (function (root) {
   const POSES = ['rifle', 'kneel', 'grenade', 'tree', 'warrior', 'headstand'], HOLES = 12;
+  /// How a burst moves and nothing else: colours, points and the kind of soldier stay. What a style leaves out goes back to the start.
+  const MOTION = ['power', 'loose', 'room', 'stagger', 'life', 'wait', 'slip', 'flow', 'sway', 'hang', 'core', 'pop', 'burst', 'back', 'side', 'lift', 'mess', 'fall', 'drag', 'swirl', 'bounce', 'streak', 'longest', 'blow', 'open', 'sort', 'crumble', 'lump', 'whirl', 'pull'];
+  const FREE = { power: 1, loose: 1, room: 6 };
+  const STYLES = {
+    Burst: {},
+    Collapse: { power: 0, loose: .9, room: .2, stagger: .05, life: .5, crumble: .7 },
+    Drip: { power: 0, loose: 0, core: 0, flow: .8, hang: 2.2, wait: .5, swirl: 0, bounce: .15, life: 1.8 },
+    Explode: { ...FREE, blow: 14, open: 3.5, pop: 9, burst: 7, swirl: 7 },
+    Fireworks: { ...FREE, wait: .06, hang: .15, core: .1, pop: 11, burst: 9, back: .1, side: 1, fall: 5, drag: 2.6, swirl: 2, streak: .06, longest: 1, life: 1.4, open: 5, sort: 2 },
+    Lines: { ...FREE, side: 16, sort: 26, blow: 2, open: .2, mess: .15, burst: .6, pop: .8, back: .1, lift: 0, fall: 2.5, drag: 3, swirl: 0, streak: .09, longest: 1.6 },
+    Pieces: { ...FREE, lump: .15, power: .8, blow: 6, open: 2.2, sort: 0, side: 0, burst: 2.4, pop: 3.2, back: .8, drag: .3, swirl: 0, streak: 0, life: 1.7, bounce: .5, crumble: 0, slip: 0, stagger: 0 },
+    Dust: { ...FREE, wait: .5, slip: .02, flow: .3, burst: 1, pop: 1.6, side: 6, swirl: 26, drag: 3.4, fall: 1.5, life: 2, streak: .02, blow: 3, sort: 5 },
+    'Float up': { ...FREE, fall: -2.2, drag: 1.6, swirl: 9, life: 2.6, burst: .8, pop: 1.2, lift: .3, side: .6, flow: .2, blow: 1.5, sort: 1.5, open: .5 },
+    Whirl: { ...FREE, whirl: 26, fall: -1.4, drag: 1.5, swirl: 2, life: 2.4, burst: 1, pop: 1.5, side: 0, blow: 1, sort: 0, open: .4, streak: .04 },
+    'Black hole': { ...FREE, pull: 9, fall: 6, drag: 1.4, swirl: 0, life: 1.5, burst: .5, pop: .8, side: 0, blow: .5, sort: 0, open: 0, streak: .04, longest: .8 },
+    'Bouncing balls': { ...FREE, power: .55, fall: 14, bounce: 1, drag: .1, swirl: 0, life: 2.6, streak: 0, slip: 0, side: 1, sort: 2 }
+  };
+  const styled = (S, name) => { const d = defaults(), out = { ...S }; for (const k of MOTION) out[k] = STYLES[name][k] ?? d[k]; return out; };
+  /// The style a set of settings has just now, or nothing.
+  const styleOf = S => Object.keys(STYLES).find(n => { const t = styled(S, n); return MOTION.every(k => Math.abs(t[k] - S[k]) < 1e-6); });
   const rgb = (r, g, b) => ({ r, g, b });
   /// The look of the game.
   const defaults = () => ({
@@ -13,6 +33,8 @@
     size: 1, halftone: .7, streak: .032, longest: .55, light: 1, split: 1, glow: .45,                // a point
     deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), inside: rgb(1, .42, .05), // colours
     hue: 0, colour: 1, own: 0, vary: 0,
+    lump: 0, whirl: 0, pull: 0, ram: 14,                                                             // in pieces, round and round, inwards; ridden down
+    cut: .05, slide: .75, fling: 3, blade: 1, haze: 1, threads: 16, fray: 1, trail: .32, dark: .05, cables: 26, charge: 1.8, gain: 2.5, edge: rgb(.07, .095, .8), // the sword of light
     hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3,                                        // breaking whole
     full: 0, grain: .024, bite: .16, inner: 1, crumble: .5, shock: 1, spread: 5, stiff: 1, wobble: .35, touch: 2.2, breathe: .3, hold: .4 // full 1: all of it is points, inside too
   });
@@ -96,28 +118,38 @@
   }
 
   // ---------- how one point moves: point i of a group g, 'since' seconds after the melting or the crack reached it ----------
+  /// The point whose lot decides for this one: its own, or one for all of a piece.
+  function lead(g, S) {
+    if (!(S.lump > 0)) return null;
+    if (g.size === S.lump) return g.lead;
+    const first = new Map(), to = new Int32Array(g.n);
+    for (let i = 0; i < g.n; i++) { const a = i * 3, key = [0, 1, 2].map(k => Math.floor(g.rest[a + k] / S.lump + 50)).join(); if (!first.has(key)) first.set(key, i); to[i] = first.get(key); }
+    g.size = S.lump; return g.lead = to;
+  }
   const stays = (g, i, S) => fract(g.h[i * 3 + 1] * 7.3 + g.h[i * 3] * 3.1) >= S.loose;
 
   /// It breaks off by itself, with a share of the blow of its own. The lighter the point, the faster it runs out along its row.
-  function blast(g, i, from, S, since) {
+  function blast(g, i, from, S, since, r = i) {
     if (since <= 0) return;
-    const { rest, v, h } = g, a = i * 3, b = a + 1, c = a + 2, h1 = h[a], h2 = h[b], h3 = h[c], light = g.tone[i], rx = rest[a] - from.at[0], ry = rest[b] - from.at[1], rz = rest[c] - from.at[2], far = Math.hypot(rx, ry, rz);
-    const P = stays(g, i, S) ? .06 : S.power, m = 1.6 * P * S.mess, blow = P * S.blow * (.15 + .75 * h1 * h1), out = P * S.open * (.6 + 2.2 * h2) / (far + .2), row = P * Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
+    const { rest, v, h } = g, a = i * 3, b = a + 1, c = a + 2, d = r * 3, h1 = h[d], h2 = h[d + 1], h3 = h[d + 2], light = g.tone[r], rx = rest[d] - from.at[0], ry = rest[d + 1] - from.at[1], rz = rest[d + 2] - from.at[2], far = Math.hypot(rx, ry, rz);
+    if (r !== i || S.lump > 0) v[a] = v[b] = v[c] = 0;
+    const P = from.ram ? 1 : stays(g, r, S) ? .06 : S.power, m = 1.6 * P * S.mess, blow = P * S.blow * (.15 + .75 * h1 * h1), out = P * S.open * (.6 + 2.2 * h2) / (far + .2), row = P * Math.min(1, S.sort) * (1 + S.sort * light * light * (.4 + .6 * h3));
     v[a] += from.way[0] * blow + rx * out + (h1 - .5) * m + from.sort[0] * row; v[b] += from.way[1] * blow + ry * out + (h2 - .5) * m + from.sort[1] * row; v[c] += from.way[2] * blow + rz * out + (h3 - .5) * m + from.sort[2] * row;
+    if (from.ram) { const k = from.ram * (.75 + .45 * h2); v[a] += from.way[0] * k; v[b] += from.way[1] * k + from.ram * .12 * h3; v[c] += from.way[2] * k; }
     g.off[i] = 0;
   }
 
   /// The melted part: it shakes, runs down in strands and bursts, the middle at once.
-  function pour(g, i, from, S, since, dt, tick) {
-    const { rest, nor, x, v, h } = g, a = i * 3, b = a + 1, c = a + 2, h1 = h[a], h2 = h[b], h3 = h[c], light = g.tone[i], ox = (h1 - .5) * S.mess, oy = (h2 - .5) * S.mess, oz = (h3 - .5) * S.mess;
-    const s = g.strand[i], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + S.stagger * h2), core = Math.hypot(rest[a] - from.at[0], rest[b] - from.at[1], rest[c] - from.at[2]) < S.core;
-    if ((core || since > last) && stays(g, i, S)) {
+  function pour(g, i, from, S, since, dt, tick, r = i) {
+    const { rest, nor, x, v, h } = g, a = i * 3, b = a + 1, c = a + 2, d = r * 3, h1 = h[d], h2 = h[d + 1], h3 = h[d + 2], light = g.tone[r], ox = (h1 - .5) * S.mess, oy = (h2 - .5) * S.mess, oz = (h3 - .5) * S.mess;
+    const s = g.strand[r], slow = S.wait * (.19 + .81 * hash(s, 3, 1)), last = slow + S.hang * (.25 + .55 * hash(s, 5, 2) + S.stagger * h2), core = Math.hypot(rest[d] - from.at[0], rest[d + 1] - from.at[1], rest[d + 2] - from.at[2]) < S.core;
+    if ((core || since > last) && stays(g, r, S)) {
       // This one does not burst: it lets go and drops.
       v[a] = v[a] * .5 + ox * .25; v[b] *= .7; v[c] = v[c] * .5 + oz * .25 - from.way[2] * .12;
       g.off[i] = 0;
     } else if (core || since > last) {
       // The middle bursts under the bullet, a strand when it has run out: each point its own way, mostly back towards the shot.
-      let wx = ox + nor[a] * .35 - from.way[0] * S.back, wy = oy + nor[b] * .35 - from.way[1] * S.back, wz = oz + nor[c] * .35 - from.way[2] * S.back;
+      let wx = ox + nor[d] * .35 - from.way[0] * S.back, wy = oy + nor[d + 1] * .35 - from.way[1] * S.back, wz = oz + nor[d + 2] * .35 - from.way[2] * S.back;
       const k = S.power * (1.6 * Math.min(1, S.burst) + (core ? S.pop : S.burst) * h1) / (Math.hypot(wx, wy, wz) || 1), row = S.power * S.side * light * h3;
       v[a] = v[a] * .4 + wx * k + from.sort[0] * row; v[b] = v[b] * .4 + wy * k + from.sort[1] * row + S.power * S.lift * (.9 + 1.6 * h3); v[c] = v[c] * .4 + wz * k + from.sort[2] * row;
       g.off[i] = 0;
@@ -140,14 +172,22 @@
   }
 
   /// Loose: first it runs out flat, as a line of the picture; then it is a small thing that falls.
-  function air(g, i, S, dt, time, calm) {
+  function air(g, i, S, dt, time, calm, from) {
     const { rest, x, v, h } = g, a = i * 3, b = a + 1, c = a + 2, w = S.swirl * dt, X = x[a], Y = x[b], Z = x[c];
     v[b] -= S.fall * smooth(.12, .5, g.off[i]) * dt;
     v[a] += Math.sin(Y * 5.1 + time * 2.3 + (h[a] - .5) * 3) * Math.cos(Z * 3.7 - time * 1.7) * w; v[b] += Math.sin(Z * 5.1 + time * 2.3 + (h[b] - .5) * 3) * Math.cos(X * 3.7 - time * 1.7) * w; v[c] += Math.sin(X * 5.1 + time * 2.3 + (h[c] - .5) * 3) * Math.cos(Y * 3.7 - time * 1.7) * w;
     v[a] *= calm; v[b] *= calm; v[c] *= calm;
+    // Round and round the soldier's middle, drawn in a little so that they stay.
+    if (S.whirl > 0) { const r = Math.hypot(X, Z) + .25, k = S.whirl * S.power * dt / r, turn = smooth(0, .5, g.off[i]); v[a] += (Z - X * .45) * k * turn; v[c] += (-X - Z * .45) * k * turn; }
+    // All to one spot, then out from it.
+    if (S.pull > 0 && from?.at) {
+      const t = .4 + .25 * h[b], was = g.off[i] - dt, px = X - from.at[0], py = Y - from.at[1], pz = Z - from.at[2];
+      if (g.off[i] < t) { const k = 1 - Math.exp(-S.pull * 2.5 * dt); v[a] += (-px * S.pull - v[a]) * k; v[b] += (-py * S.pull - v[b]) * k; v[c] += (-pz * S.pull - v[c]) * k; }
+      else if (was < t) { const u = h[a] * 2 - 1, q = Math.sqrt(1 - u * u), o = h[c] * 6.2832, k = S.pull * S.power * (.25 + .5 * h[b]); v[a] = q * Math.cos(o) * k; v[b] = u * k + 1; v[c] = q * Math.sin(o) * k; }
+    }
     // Nothing flies further from the hit than there is room: the air gets thick there.
     const over = Math.hypot(X - rest[a], Math.max(0, Y - rest[b]), Z - rest[c]) / S.room - .6;
-    if (over > 0) { const k = Math.exp(-14 * over * dt); v[a] *= k; v[c] *= k; if (v[b] > 0) v[b] *= k; }
+    if (over > 0 && !from?.ram) { const k = Math.exp(-14 * over * dt); v[a] *= k; v[c] *= k; if (v[b] > 0) v[b] *= k; }
   }
   function land(g, i, S) {
     const { x, v } = g, a = i * 3, b = a + 1;
@@ -192,11 +232,11 @@
     }
 
     /// All of it breaks, from where it was struck.
-    function shatter(S, at, way, sort) {
+    function shatter(S, at, way, sort, ram = 0) {
       if (whole) return;
-      whole = { at, way, sort, age: 0, run: S.crack };
+      whole = { at, way, sort, age: 0, run: ram ? 400 : S.crack, ram };
       const made = rows(shape, 4608, .021, (x, y, z) => !melted(x, y, z, true)), g = group(made.list, S, made.pitch, whole);
-      for (let i = 0; i < g.n; i++) g.when[i] = Math.hypot(g.rest[i * 3] - at[0], g.rest[i * 3 + 1] - at[1], g.rest[i * 3 + 2] - at[2]) / S.crack;
+      for (let i = 0; i < g.n; i++) g.when[i] = Math.hypot(g.rest[i * 3] - at[0], g.rest[i * 3 + 1] - at[1], g.rest[i * 3 + 2] - at[2]) / whole.run;
       g.all = true; groups.push(g);
     }
 
@@ -208,18 +248,18 @@
       const calm = Math.exp(-S.drag * dt), tick = Math.floor(time * 9);
       for (const g of groups) {
         if (!g.live) continue;
-        const from = g.from, { nor, x, v, off, lit, h } = g; let live = 0;
+        const from = g.from, { nor, x, v, off, lit, h } = g, by = lead(g, S); let live = 0;
         for (let i = 0; i < g.n; i++) {
-          const a = i * 3, b = a + 1, c = a + 2, h2 = h[b], since = from.age - g.when[i];
+          const a = i * 3, b = a + 1, c = a + 2, h2 = h[b], r = by ? by[i] : i, since = from.age - g.when[r];
           if (off[i] > 2.3 * S.life) continue;
           live++;
-          const warm = g.all ? from.age * 1.5 - g.when[i] > 0 : since >= 0;
+          const warm = g.all ? from.age * 1.5 - g.when[r] > 0 : since >= 0;
           if (!warm) continue;
           if (lit[i] <= 0) { const k = g.all ? .5 + .9 * h2 : .2; v[a] += nor[a] * k; v[b] += nor[b] * k; v[c] += nor[c] * k; }
           lit[i] = Math.min(1, lit[i] + dt * 14);
-          if (off[i] < 0) { if (g.all) blast(g, i, from, S, since); else pour(g, i, from, S, since, dt, tick); }
+          if (off[i] < 0) { if (g.all) blast(g, i, from, S, since, r); else pour(g, i, from, S, since, dt, tick, r); }
           else { off[i] += dt; if (wind && off[i] > .05) blown(g, i, wind, dt); }
-          if (off[i] >= 0) air(g, i, S, dt, time, calm);
+          if (off[i] >= 0) air(g, i, S, dt, time, calm, from);
           x[a] += v[a] * dt; x[b] += v[b] * dt; x[c] += v[c] * dt;
           if (off[i] >= 0) land(g, i, S);
         }
@@ -334,7 +374,7 @@
     const full = fullOf(shape, S0.grain), { list, n, next, outer } = full, f = () => new Float32Array(n);
     const g = { n, rest: new Float32Array(n * 3), nor: new Float32Array(n * 3), x: new Float32Array(n * 3), v: new Float32Array(n * 3), off: f().fill(-1), tone: f(), h: new Float32Array(n * 3), when: f().fill(1e9), strand: f(), deep: f(), hot: f(), bare: f() };
     // gone: no longer part of the soldier. why: the hit, or what else frees it. shown: it lies open now.
-    const gone = new Uint8Array(n), shown = new Uint8Array(n), why = new Array(n).fill(null), holes = []; let whole = null, waves = [], time = 0, moving = 1, loose = 0;
+    const gone = new Uint8Array(n), shown = new Uint8Array(n), why = new Array(n).fill(null), holes = []; let whole = null, waves = [], pieces = [], time = 0, moving = 1, loose = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 6, a = i * 3, [x, y, z] = [list[o], list[o + 1], list[o + 2]];
       for (let k = 0; k < 3; k++) { g.rest[a + k] = g.x[a + k] = list[o + k]; g.nor[a + k] = list[o + 3 + k]; }
@@ -378,25 +418,87 @@
       if (stand < n * S.hold) shatter(S, at, way, sort);
       return !!whole;
     }
-    function shatter(S, at, way, sort) {
+    function shatter(S, at, way, sort, ram = 0) {
       if (whole) return;
-      whole = { at, way, sort, age: 0, run: S.crack, all: true };
-      for (let i = 0; i < n; i++) if (!gone[i]) { const a = i * 3; if (!shown[i]) g.hot[i] = .4; free(i, whole, Math.hypot(g.rest[a] - at[0], g.rest[a + 1] - at[1], g.rest[a + 2] - at[2]) / S.crack); }
+      whole = { at, way, sort, age: 0, run: ram ? 400 : S.crack, all: true, ram };
+      for (let i = 0; i < n; i++) if (!gone[i]) { const a = i * 3; if (!shown[i]) g.hot[i] = .4; free(i, whole, Math.hypot(g.rest[a] - at[0], g.rest[a + 1] - at[1], g.rest[a + 2] - at[2]) / whole.run); }
       moving = 1;
+    }
+
+    // ---------- a blade ----------
+    /// It goes through on the plane from 'eye' between two lines of sight, a and b: a thin layer of points flies off, and what is cut off
+    /// stays in one piece for a while. Returns where it met the soldier, first and last, or null.
+    function slash(S, eye, a, b) {
+      if (whole) return null;
+      let N = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; if (Math.hypot(...N) < 1e-5) return null; N = norm(N);
+      const go = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), way = norm([a[0] + b[0], a[1] + b[1], a[2] + b[2]]), half = Math.max(S.cut / 2, S0.grain * .98), slack = .012, { rest } = g, met = [];
+      // How far along the stroke a place lies, as tangents.
+      const along = (x, y, z) => { const d = x * way[0] + y * way[1] + z * way[2]; return [(x * go[0] + y * go[1] + z * go[2]) / d, d]; }, ta = along(...a)[0], tb = along(...b)[0];
+      const edge = { at: null, way, go, age: 0, edge: true };
+      let first = Infinity, last = -Infinity, front = Infinity, back = 0, from = null, to = null;
+      for (let i = 0; i < n; i++) {
+        if (gone[i]) continue; const k = i * 3, x = rest[k] - eye[0], y = rest[k + 1] - eye[1], z = rest[k + 2] - eye[2], off = x * N[0] + y * N[1] + z * N[2]; if (Math.abs(off) > half + .03) continue;
+        const [t, d] = along(x, y, z); if (d <= 0 || t < ta - slack || t > tb + slack) continue;
+        if (Math.abs(off) > half) { g.hot[i] = 1; if (shown[i]) continue; shown[i] = 1; g.tone[i] = .5; continue; }
+        met.push([i, t]); if (t < first) first = t; if (t > last) last = t; front = Math.min(front, d); back = Math.max(back, d);
+      }
+      if (!met.length) return null;
+      const spot = t => { const c = (ta + tb) / 2, q = norm([way[0] + go[0] * (t - c), way[1] + go[1] * (t - c), way[2] + go[2] * (t - c)]), m = front / (q[0] * way[0] + q[1] * way[1] + q[2] * way[2]) - .03; return eye.map((v, k) => v + q[k] * m); };
+      from = spot(first); to = spot(last); edge.at = from; const h = { at: from, way, sort: go, age: 0, cut: true }; holes.push(h); waves.push(edge);
+      for (const [i, t] of met) { g.hot[i] = 1; free(i, edge, .05 * (t - first) / Math.max(1e-6, last - first) + .03 * g.h[i * 3]); }
+      const held = holds(full, gone), cut = []; let stand = 0; for (let i = 0; i < n; i++) if (held[i]) stand++; else if (!gone[i]) cut.push(i);
+      while (cut.length) {
+        // One cut can take off several pieces, each goes its own way.
+        const inside = new Set(cut), ids = [cut[0]]; inside.delete(cut[0]); for (let k = 0; k < ids.length; k++) for (const j of next[ids[k]]) if (inside.delete(j)) ids.push(j);
+        const mid = [0, 1, 2].map(k => ids.reduce((s, i) => s + rest[i * 3 + k], 0) / ids.length); let low = Infinity; for (const i of ids) low = Math.min(low, rest[i * 3 + 1]);
+        let up = N; if (up[1] < 0) up = up.map(v => -v);
+        // Down the slope of the cut, or on with the blade where it is level.
+        let down = [up[0] * up[1], up[1] * up[1] - 1, up[2] * up[1]]; const steep = Math.hypot(...down); down = steep > .15 ? down.map(v => v / steep) : [0, 0, 0];
+        const p = { piece: true, at: mid, way: go, sort: go, age: 0, drop: true, mid, low, move: [0, 0, 0], v: go.map((v, k) => v * .45 + up[k] * .12 + down[k] * .25), down, steep, turn: 0, spin: 0, axis: norm([go[2] + 1e-6, 0, -go[0]]), over: false };
+        pieces.push(p); waves.push(p);
+        for (const i of ids) { if (!shown[i]) for (const j of next[i]) if (why[j] === edge) { shown[i] = 1; g.tone[i] = .5; g.hot[i] = 1; break; } gone[i] = 1; why[i] = p; g.when[i] = .1 * g.h[i * 3 + 1]; }
+        for (let k = cut.length - 1; k >= 0; k--) if (!inside.has(cut[k])) cut.splice(k, 1);
+      }
+      bare(); moving = 1;
+      return { from, to, left: stand / n };
+    }
+    /// The layer under the blade: sparks along its way.
+    function flung(i, from, S) { const a = i * 3, h = g.h, k = S.fling * (.15 + 1.1 * h[a] * h[a + 1]); for (let j = 0; j < 3; j++) g.v[a + j] += from.go[j] * k - from.way[j] * k * .35 * h[a + 2] + (h[a + j] - .5) * S.fling * .5; g.off[i] = 0; }
+    /// A cut off piece slides, then falls and tips over; on the ground or after S.slide seconds it goes to points.
+    function glide(p, S, dt) {
+      const fall = Math.max(0, S.fall) * .45, slides = Math.exp(-p.age * 2.2);
+      for (let k = 0; k < 3; k++) { p.v[k] += (p.down[k] * fall * p.steep * slides + (k === 1 ? -fall * (1 - slides) : 0)) * dt; p.move[k] += p.v[k] * dt; }
+      p.spin += (1.5 * (1 - slides)) * dt; p.turn += p.spin * dt; p.c = Math.cos(p.turn); p.s = Math.sin(p.turn);
+      p.over = p.age > S.slide || p.low + p.move[1] < .03;
+    }
+    /// True while the piece holds this point. Let go, the burst that is set takes it from there.
+    function carried(i, p) {
+      const a = i * 3, r = [0, 1, 2].map(k => g.rest[a + k] - p.mid[k]), A = p.axis, d = r[0] * A[0] + r[1] * A[1] + r[2] * A[2], C = 1 - p.c, q = [A[1] * r[2] - A[2] * r[1], A[2] * r[0] - A[0] * r[2], A[0] * r[1] - A[1] * r[0]];
+      if (g.off[i] >= 0) return false;
+      const to = [0, 1, 2].map(k => p.mid[k] + p.move[k] + r[k] * p.c + q[k] * p.s + A[k] * d * C);
+      for (let k = 0; k < 3; k++) { g.v[a + k] = p.v[k] + p.spin * (k === 0 ? A[1] * r[2] - A[2] * r[1] : k === 1 ? A[2] * r[0] - A[0] * r[2] : A[0] * r[1] - A[1] * r[0]); }
+      if (!p.over) { for (let k = 0; k < 3; k++) g.x[a + k] = to[k]; return true; }
+      // From here on it is where it fell: rest and the middle move along, so that the burst starts there.
+      for (let k = 0; k < 3; k++) g.x[a + k] = g.rest[a + k] = to[k];
+      p.rest ??= { at: p.mid.map((v, k) => v + p.move[k]), way: p.way, sort: p.sort, age: 0, all: true }; if (!waves.includes(p.rest)) waves.push(p.rest);
+      why[i] = p.rest; g.when[i] = .12 * g.h[a + 1]; return true;
     }
 
     /// hand: {at, push}: where the pointer touches the soldier and how fast it goes there.
     function step(S, dt, wind, hand) {
       time += dt; const calm = Math.exp(-S.drag * dt), tick = Math.floor(time * 9), k = 420 * S.stiff, damp = Math.exp(-(3 + 26 * (1 - S.wobble)) * dt), cool = Math.exp(-1.6 * dt), { rest, x, v, off, h } = g;
+      for (const p of pieces) glide(p, S, dt); pieces = pieces.filter(p => !p.over);
       const was = waves.map(w => w.age); for (const w of waves) w.age += dt; if (whole) whole.age += dt;
-      const live = waves.map((w, i) => [w, was[i] * S.spread, w.age * S.spread]).filter(([w, a]) => w.at && a < 3 && S.shock > 0); let most = 0; loose = 0;
+      const by = lead(g, S), live = waves.map((w, i) => [w, was[i] * S.spread, w.age * S.spread]).filter(([w, a]) => w.at && !w.piece && !w.all && a < 3 && S.shock > 0); let most = 0; loose = 0;
       for (let i = 0; i < n; i++) {
         const a = i * 3, b = a + 1, c = a + 2; if (off[i] > 2.3 * S.life) continue;
         if (shown[i]) g.bare[i] = Math.min(1, g.bare[i] + dt * 5); else g.bare[i] *= Math.exp(-3 * dt); g.hot[i] = i < outer ? g.hot[i] * cool : g.hot[i] + (.02 - g.hot[i]) * (1 - cool);
-        const from = why[i], since = from ? from.age - g.when[i] : -1;
-        if (off[i] < 0 && since >= 0 && !from.drop && !from.all) pour(g, i, from, S, since, dt, tick);
+        const from = why[i], r = by && why[by[i]] === from ? by[i] : i, since = from ? from.age - g.when[r] : -1;
+        if (from?.piece) { if (carried(i, from)) { loose++; continue; } }
+        if (off[i] < 0 && since >= 0 && !from.drop && !from.all && !from.edge) pour(g, i, from, S, since, dt, tick, r);
         else if (off[i] < 0 && since > 0) {
-          if (from.all) blast(g, i, from, S, since);
+          if (from.all) blast(g, i, from, S, since, r);
+          else if (from.edge) flung(i, from, S);
           else {
             if (from.mid) { const tip = 1.1, rx = x[a] - from.mid[0], ry = x[b] - from.mid[1], rz = x[c] - from.mid[2], ax = from.way[2], az = -from.way[0]; v[a] += tip * -az * ry + from.way[0] * .5; v[b] += tip * (az * rx - ax * rz); v[c] += tip * ax * ry + from.way[2] * .5; }
             else { v[a] += (h[a] - .5) * .3 - from.way[0] * .25; v[c] += (h[c] - .5) * .3 - from.way[2] * .25; }
@@ -417,7 +519,7 @@
           most = Math.max(most, Math.abs(v[a]) + Math.abs(v[b]) + Math.abs(v[c]));
         } else { off[i] += dt; if (wind && off[i] > .05) blown(g, i, wind, dt); }
         if (gone[i]) loose++;
-        if (off[i] >= 0) air(g, i, S, dt, time, calm);
+        if (off[i] >= 0) air(g, i, S, dt, time, calm, from);
         x[a] += v[a] * dt; x[b] += v[b] * dt; x[c] += v[c] * dt;
         if (off[i] >= 0) land(g, i, S);
       }
@@ -443,7 +545,7 @@
       }
       return hit;
     }
-    return { solid: true, shape, full, shoot, shatter, step, fill, pick, gone, points: g, holes, get whole() { return whole; }, get moving() { return moving > .02; }, get busy() { return loose > 0; }, get left() { let k = 0; for (let i = 0; i < n; i++) k += !gone[i]; return k / n; } };
+    return { solid: true, shape, full, shoot, slash, shatter, step, fill, pick, gone, points: g, holes, get whole() { return whole; }, get moving() { return moving > .02; }, get busy() { return loose > 0; }, get left() { let k = 0; for (let i = 0; i < n; i++) k += !gone[i]; return k / n; } };
   }
-  root.ToyLab = { POSES, HOLES, defaults, colours, read, rows, stuff, holds, tone, Toy, Solid, norm };
+  root.ToyLab = { MOTION, STYLES, styled, styleOf, POSES, HOLES, defaults, colours, read, rows, stuff, holds, tone, Toy, Solid, norm };
 })(globalThis);
