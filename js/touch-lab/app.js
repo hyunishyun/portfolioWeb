@@ -9,8 +9,8 @@
 
   function go(key) {
     def = DEFS.find(d => d.key === key) || DEFS[0]; if (!made[def.key]) { made[def.key] = def.make(st); const mine = saved[def.key]; if (mine) for (const [k, , , lo, hi] of made[def.key].list) if (Number.isFinite(mine[k])) made[def.key].set[k] = min(hi, max(lo, mine[k])); }
-    now = made[def.key]; load = since = 0; pace = .016; now.reset(); Object.assign(cam, { yaw: now.view?.[0] ?? 0, tilt: now.view?.[1] ?? .06, far: 1 }); idle = 99; for (const h of hands) { h.down = h.hit = false; } for (const b of $('scenes').children) b.setAttribute('aria-pressed', b.dataset.k === def.key);
-    $('say').textContent = def.hint; $('stage').classList.toggle('day', def.key !== 'field'); $('by').textContent = `A study after ${def.by}`; panel(); if (location.hash.slice(1) !== def.key) history.replaceState(null, '', '#' + def.key); if (session) stand();
+    now = made[def.key]; load = since = 0; pace = .016; now.reset(); Object.assign(cam, { yaw: now.view?.[0] ?? 0, tilt: now.view?.[1] ?? .06, far: 1 }); idle = 99; for (const h of hands) { h.down = h.hit = false; } for (const b of $('scenes').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.k === def.key);
+    $('say').textContent = def.hint; $('stage').classList.toggle('day', now.room.kind > 0); $('by').textContent = `A study after ${def.by}`; panel(); if (location.hash.slice(1) !== def.key) history.replaceState(null, '', '#' + def.key); if (session) stand();
   }
 
   // ---------- the panel ----------
@@ -20,7 +20,7 @@
   function values() { for (const i of $('set').querySelectorAll('input')) { if (!(i.dataset.k in now.set)) continue; const v = +now.set[i.dataset.k].toFixed(3); if (i !== document.activeElement || i.type === 'range') i.value = v; if (i.type === 'range') i.style.setProperty('--p', (v - i.min) / (i.max - i.min) * 100 + '%'); } }
   $('set').oninput = e => { const s = now.list.find(s => s[0] === e.target.dataset.k), v = +e.target.value; if (!s || e.target.value === '' || !Number.isFinite(v)) return; now.set[s[0]] = min(s[4], max(s[3], v)); saved[def.key] = { ...now.set }; keep(); values(); if (halted) draw(); };
   $('set').addEventListener('change', values);
-  $('scenes').innerHTML = DEFS.map(d => `<button class="t" data-k="${d.key}" aria-pressed="false">${d.name}</button>`).join(''); $('scenes').onclick = e => { const k = e.target.dataset.k; if (k) go(k); };
+  $('scenes').innerHTML = [['Hold and fire', d => d.gun], ['Touch', d => !d.gun]].map(([n, f]) => `<h2>${n}</h2>` + DEFS.filter(f).map(d => `<button class="t" data-k="${d.key}" aria-pressed="false">${d.name}</button>`).join('')).join(''); $('scenes').onclick = e => { const k = e.target.dataset.k; if (k) go(k); };
   $('reset').onclick = () => { for (const s of now.list) now.set[s[0]] = s[6]; delete saved[def.key]; keep(); now.reset(); values(); };
   $('fresh').onclick = () => { now.reset(); idle = 99; };
   $('auto').onclick = () => { auto = !auto; $('auto').setAttribute('aria-pressed', auto); };
@@ -54,7 +54,7 @@
   });
   const lift = e => { fingers.delete(e.pointerId); hands[0].down = false; if (e.pointerType !== 'mouse') hands[0].on = false; }; cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('pointerleave', e => { if (!fingers.size) hands[0].on = false; });
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.far = max(.35, min(1.8, cam.far * Math.exp(e.deltaY * .001))); }, { passive: false });
-  addEventListener('keydown', e => { if (/INPUT|BUTTON/.test(document.activeElement.tagName)) return; const i = '1234567'.indexOf(e.key); if (i >= 0 && e.key) go(DEFS[i].key); if (e.key === 'ArrowLeft') cam.yaw -= .12; if (e.key === 'ArrowRight') cam.yaw += .12; });
+  addEventListener('keydown', e => { if (/INPUT|BUTTON/.test(document.activeElement.tagName)) return; const i = '1234567890'.indexOf(e.key); if (i >= 0 && e.key) go(DEFS[i].key); if (e.key === 'ArrowLeft') cam.yaw -= .12; if (e.key === 'ArrowRight') cam.yaw += .12; });
 
   // ---------- hands and the way to other scenes, as they are seen in VR ----------
   const dots = st.program(HEAD + 'layout(location=0) in vec3 pos; layout(location=2) in vec4 own; layout(location=3) in vec4 col; uniform mat4 vp; out vec3 n,ws; out vec3 c; void main(){ n=pos; c=col.xyz; ws=own.xyz+pos*own.w; gl_Position=vp*vec4(ws,1); }', HEAD + LIGHT + 'in vec3 n,ws; in vec3 c; out vec4 o; void main(){ vec3 N=normalize(n),V=normalize(eye-ws); float r=pow(1.-max(dot(N,V),0.),3.); o=vec4(film(c*(.55+.6*max(N.y,0.))+vec3(.35)*r),1); }');
@@ -81,7 +81,7 @@
 
   // ---------- two eyes ----------
   /// The person stands an arm's length from the thing, or further back from a fire. The floor is their own floor.
-  function stand() { const z = { flame: 1.5, blast: 1.45, field: 1.0, cloth: .92, beads: 1.15, fur: .72, spikes: .85 }[def.key]; space = floorSpace.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: 0, z: -z })); doors = []; }
+  function stand() { const z = now.nozzle ? 1.5 : { blast: 1.45, field: 1.0, cloth: .92, beads: 1.15, fur: .72, spikes: .85 }[def.key]; space = floorSpace.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: 0, z: -z })); doors = []; }
   async function enter() {
     if (session) return session.end(); const gl = st.gl; $('note').textContent = '';
     try {
@@ -109,9 +109,9 @@
     }
     hands.forEach((h, i) => { if (!seen[i]) { h.on = h.down = false; } }); wait -= dt;
     // Small balls at the waist lead to the other scenes; they stay where they were first seen.
-    if (!doors.length) { const t = pose.transform.position, y = max(.55, t.y - .62); doors = DEFS.map((d, i) => { const a = (i - (DEFS.length - 1) / 2) * .19; return [[t.x + Math.sin(a) * .47, y, t.z - Math.cos(a) * .47], .026, d.tint]; }); wait = max(wait, .8); }
+    if (!doors.length) { const t = pose.transform.position, y = max(.55, t.y - .62); doors = DEFS.map((d, i) => { const row = DEFS.filter(o => !o.gun === !d.gun), a = (row.indexOf(d) - (row.length - 1) / 2) * .19; return [[t.x + Math.sin(a) * .47, y - (d.gun ? 0 : .11), t.z - Math.cos(a) * .47], .026, d.tint]; }); wait = max(wait, .8); }
     doors.forEach((d, i) => { d[1] = DEFS[i] === def ? .034 : .024; });
-    if (wait <= 0) for (const h of hands) if (h.on) { const far = doors.map(d => V.len(V.sub(d[0], h.p))), i = far.indexOf(min(...far)); if (far[i] < .07 && DEFS[i] !== def) { wait = 1; go(DEFS[i].key); return; } }
+    if (wait <= 0) for (const h of hands) if (h.on) { const far = doors.map(d => V.len(V.sub(d[0], h.p))), i = far.indexOf(min(...far)); if (far[i] < .06 && DEFS[i] !== def) { wait = 1; go(DEFS[i].key); return; } }
     step(dt); mark(); const layer = s.renderState.baseLayer, views = pose.views.map(v => { const b = layer.getViewport(v), e = v.transform.position; return { vp: M.mul(v.projectionMatrix, v.transform.inverse.matrix), eye: [e.x, e.y, e.z], x: b.x, y: b.y, w: b.width, h: b.height }; }); st.frame(now, views, layer.framebuffer);
   }
   $('vr').onclick = enter; navigator.xr?.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = !ok; $('novr').hidden = ok; }).catch(() => {});
