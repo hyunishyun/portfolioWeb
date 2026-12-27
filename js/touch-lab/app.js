@@ -4,7 +4,7 @@
   let st; try { st = new Stage(cv); } catch (e) { $('say').textContent = 'This page needs WebGL 2, which this browser does not have.'; throw e; }
   const DEFS = TouchScenes, made = {}, saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
   let load = 0, pace = .016, since = 0, now = null, def = null, speed = 1, last = 0, idle = 99, session = null, space = null, floorSpace = null, auto = true, halted = false;
-  const cam = { yaw: 0, tilt: .06, far: 1 }, hand = () => ({ p: [0, -9, 0], q: [0, -9, 0], v: [0, 0, 0], down: false, hit: false, on: false }), hands = [hand(), hand()];
+  const cam = { yaw: 0, tilt: .06, far: 1 }, hand = () => ({ p: [0, -9, 0], q: [0, -9, 0], v: [0, 0, 0], from: null, dir: [0, 0, -1], home: [0, 0, -1], down: false, hit: false, on: false }), hands = [hand(), hand()];
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
 
   function go(key) {
@@ -54,7 +54,7 @@
   });
   const lift = e => { fingers.delete(e.pointerId); hands[0].down = false; if (e.pointerType !== 'mouse') hands[0].on = false; }; cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('pointerleave', e => { if (!fingers.size) hands[0].on = false; });
   cv.addEventListener('wheel', e => { e.preventDefault(); cam.far = max(.35, min(1.8, cam.far * Math.exp(e.deltaY * .001))); }, { passive: false });
-  addEventListener('keydown', e => { if (/INPUT|BUTTON/.test(document.activeElement.tagName)) return; const i = '123456'.indexOf(e.key); if (i >= 0 && e.key) go(DEFS[i].key); if (e.key === 'ArrowLeft') cam.yaw -= .12; if (e.key === 'ArrowRight') cam.yaw += .12; });
+  addEventListener('keydown', e => { if (/INPUT|BUTTON/.test(document.activeElement.tagName)) return; const i = '1234567'.indexOf(e.key); if (i >= 0 && e.key) go(DEFS[i].key); if (e.key === 'ArrowLeft') cam.yaw -= .12; if (e.key === 'ArrowRight') cam.yaw += .12; });
 
   // ---------- hands and the way to other scenes, as they are seen in VR ----------
   const dots = st.program(HEAD + 'layout(location=0) in vec3 pos; layout(location=2) in vec4 own; layout(location=3) in vec4 col; uniform mat4 vp; out vec3 n,ws; out vec3 c; void main(){ n=pos; c=col.xyz; ws=own.xyz+pos*own.w; gl_Position=vp*vec4(ws,1); }', HEAD + LIGHT + 'in vec3 n,ws; in vec3 c; out vec4 o; void main(){ vec3 N=normalize(n),V=normalize(eye-ws); float r=pow(1.-max(dot(N,V),0.),3.); o=vec4(film(c*(.55+.6*max(N.y,0.))+vec3(.35)*r),1); }');
@@ -63,10 +63,15 @@
   function mark() { const all = [...joints, ...doors].slice(0, 96); all.forEach(([p, r, c], i) => marks.data.set([...p, r, ...c, 0], i * 8)); st.send(marks, all.length); }
 
   // ---------- time ----------
+  /// On a screen the nozzle is held low on the right, as if in the hand of whoever looks, and points at the finger.
+  function hold(h) {
+    const c = camera(), m = c.view, k = Math.min(1, c.asp / 1.5), at = (x, y, z) => V.add(V.add(V.add(c.eye, [m[0], m[4], m[8]], x), [m[1], m[5], m[9]], y), [m[2], m[6], m[10]], -z);
+    h.from = at(.42 * k, -.23, .95); h.from[1] = max(.08, h.from[1]); h.home = V.unit(V.sub([now.focus[0], now.focus[1] - .1, now.focus[2]], h.from)); h.dir = h.p[1] > -5 ? V.unit(V.sub(h.p, h.from)) : h.home;
+  }
   function step(dt) {
     for (const h of hands) { const v = h.on ? V.sub(h.p, h.q).map(x => x / max(dt, .004)) : [0, 0, 0], k = 1 - Math.exp(-dt * 30); h.v = h.v.map((x, i) => x + (max(-8, min(8, v[i])) - x) * k); }
-    idle += dt; const d = dt * speed; st.time += d; const slow = hands.map(h => ({ ...h, v: h.v }));
-    const t0 = performance.now(); if (d > 0) now.step(d, slow, auto && idle > (def.key === 'blast' ? 4 : 2.5));
+    idle += dt; const d = dt * speed; st.time += d; if (now.nozzle && !session) hold(hands[0]); const slow = hands.map(h => ({ ...h, v: h.v, real: !!session }));
+    const t0 = performance.now(); if (d > 0) now.step(d, slow, auto && idle > (now.air ? 4 : 2.5));
     // A slower machine, or a headset, gets fewer bodies rather than fewer pictures.
     if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && load > 2 && now.ease > .8)) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
   }
@@ -76,7 +81,7 @@
 
   // ---------- two eyes ----------
   /// The person stands an arm's length from the thing, or further back from a fire. The floor is their own floor.
-  function stand() { const z = { blast: 1.45, field: 1.0, cloth: .92, beads: 1.15, fur: .72, spikes: .85 }[def.key]; space = floorSpace.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: 0, z: -z })); doors = []; }
+  function stand() { const z = { flame: 1.5, blast: 1.45, field: 1.0, cloth: .92, beads: 1.15, fur: .72, spikes: .85 }[def.key]; space = floorSpace.getOffsetReferenceSpace(new XRRigidTransform({ x: 0, y: 0, z: -z })); doors = []; }
   async function enter() {
     if (session) return session.end(); const gl = st.gl; $('note').textContent = '';
     try {
@@ -100,11 +105,11 @@
       }
       seen[i] = true; place(h, p, !h.on);
       // A fire is lit where the hand points, a step away from the face; everything else is touched.
-      const ray = frame.getPose(src.targetRaySpace, space); h.aim = null; if (ray) { const m = ray.transform.matrix, d = [-m[8], -m[9], -m[10]]; let l = .95; if (d[1] < -.05) l = min(1.9, max(l, (m[13] - .05) / -d[1])); h.aim = V.add([m[12], m[13], m[14]], d, l); h.aim[1] = max(.05, h.aim[1]); } h.hit = down && !h.down; h.down = down; if (down || V.len(h.v) > .25) idle = 0;
+      const ray = frame.getPose(src.targetRaySpace, space); h.aim = null; if (ray) { const m = ray.transform.matrix, d = [-m[8], -m[9], -m[10]]; let l = .95; if (d[1] < -.05) l = min(1.9, max(l, (m[13] - .05) / -d[1])); h.aim = V.add([m[12], m[13], m[14]], d, l); h.aim[1] = max(.05, h.aim[1]); h.dir = V.unit(d); h.from = V.add(p, h.dir, .10); } h.hit = down && !h.down; h.down = down; if (now.nozzle && down) src.gamepad?.hapticActuators?.[0]?.pulse?.(.35, 40); if (down || V.len(h.v) > .25) idle = 0;
     }
     hands.forEach((h, i) => { if (!seen[i]) { h.on = h.down = false; } }); wait -= dt;
-    // Six small balls at the waist lead to the other scenes; they stay where they were first seen.
-    if (!doors.length) { const t = pose.transform.position, y = max(.55, t.y - .62); doors = DEFS.map((d, i) => { const a = (i - 2.5) * .19; return [[t.x + Math.sin(a) * .47, y, t.z - Math.cos(a) * .47], .026, d.tint]; }); wait = max(wait, .8); }
+    // Small balls at the waist lead to the other scenes; they stay where they were first seen.
+    if (!doors.length) { const t = pose.transform.position, y = max(.55, t.y - .62); doors = DEFS.map((d, i) => { const a = (i - (DEFS.length - 1) / 2) * .19; return [[t.x + Math.sin(a) * .47, y, t.z - Math.cos(a) * .47], .026, d.tint]; }); wait = max(wait, .8); }
     doors.forEach((d, i) => { d[1] = DEFS[i] === def ? .034 : .024; });
     if (wait <= 0) for (const h of hands) if (h.on) { const far = doors.map(d => V.len(V.sub(d[0], h.p))), i = far.indexOf(min(...far)); if (far[i] < .07 && DEFS[i] !== def) { wait = 1; go(DEFS[i].key); return; } }
     step(dt); mark(); const layer = s.renderState.baseLayer, views = pose.views.map(v => { const b = layer.getViewport(v), e = v.transform.position; return { vp: M.mul(v.projectionMatrix, v.transform.inverse.matrix), eye: [e.x, e.y, e.z], x: b.x, y: b.y, w: b.width, h: b.height }; }); st.frame(now, views, layer.framebuffer);

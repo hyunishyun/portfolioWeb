@@ -1,4 +1,4 @@
-// The six scenes of the touch lab. Each is a thing in a room, about a metre across, that hands act on.
+// The scenes of the touch lab. Each is a thing in a room, about a metre across, that hands act on.
 // A hand: { p, q: where it is and was, v: metres a second, down: pinched or pressed, hit: true in the frame it went down, on }.
 (function (root) {
   const { HEAD, NOISE, LIGHT, V, CUBE, ball, quadBall, strip } = TouchGL, { Air, Hash, dice, whirl } = TouchSim, { sin, cos, PI, min, max, exp, hypot, floor, sqrt } = Math;
@@ -169,10 +169,10 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float s=s
   // ---------- 4. Explosion ----------
   const CUBES = 9000;
   class Blast extends Scene {
-    constructor(st) {
-      super(st, [['force', 'Force', 'How hard it goes off', .3, 2.5, .05, 1], ['amount', 'Cubes', 'In one explosion', 500, 7000, 100, 4300], ['size', 'Cube size', '', .5, 2, .05, 1], ['cool', 'Cooling', 'How soon fire turns to smoke', .2, 3, .05, 1], ['life', 'Smoke lasts', 'Seconds', 1.5, 9, .1, 4.4], ['rough', 'Rough air', 'Small whirls that tear the cloud', 0, 3, .05, 1], ['wind', 'Wind', 'To the side', -2, 2, .05, .35], ['glow', 'Fire brightness', '', 0, 3, .05, 1]]);
+    constructor(st, list, box) {
+      super(st, list || [['force', 'Force', 'How hard it goes off', .3, 2.5, .05, 1], ['amount', 'Cubes', 'In one explosion', 500, 7000, 100, 4300], ['size', 'Cube size', '', .5, 2, .05, 1], ['cool', 'Cooling', 'How soon fire turns to smoke', .2, 3, .05, 1], ['life', 'Smoke lasts', 'Seconds', 1.5, 9, .1, 4.4], ['rough', 'Rough air', 'Small whirls that tear the cloud', 0, 3, .05, 1], ['wind', 'Wind', 'To the side', -2, 2, .05, .35], ['glow', 'Fire brightness', '', 0, 3, .05, 1]]);
       this.room = { kind: 2, half: [5, 2.8, 5] }; this.focus = [0, .95, 0]; this.away = 3.5; this.floor = true; this.sun = { dir: [.95, .50, .30], at: [-.9, .8, 0], r: 3.1 };
-      this.air = new Air(32, 42, 32, .1); this.hash = new Hash(CUBES, .062); this.left = 0; const f = n => new Float32Array(CUBES * n);
+      this.air = new Air(...(box || [32, 42, 32]), .1); this.grip = 11; this.bud = 0; this.swell = .16; this.hash = new Hash(CUBES, .062); this.left = 0; const f = n => new Float32Array(CUBES * n);
       this.pos = f(3); this.vel = f(3); this.axis = f(3); for (const k of ['big', 'half', 'temp', 'age', 'life', 'ang', 'rate', 'rad']) this[k] = f(1);
       this.pair(HEAD + TURN + 'layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=2) in vec4 own; layout(location=3) in vec4 rot; layout(location=4) in vec4 heat; uniform mat4 vp; out vec3 ws,nn; flat out vec4 h; out vec3 lp; void main(){ lp=pos; h=heat; nn=turn(nor,rot.xyz,rot.w); ws=own.xyz+turn(pos,rot.xyz,rot.w)*own.w; gl_Position=vp*vec4(ws,1); }',
         HEAD + LIGHT + `in vec3 ws,nn,lp; flat in vec4 h; out vec4 o; uniform float glow; uniform vec4 fire;
@@ -186,7 +186,7 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float t=h
   // Glowing: fire lights itself, and the fire inside the cloud shines on the smoke round it.
   float g=smoothstep(.34,.95,t); c+=b*g*(1.25+.9*g)*glow*(.8+.35*up); vec3 d=fire.xyz-ws; float l=dot(d,d); c+=(b+.012)*vec3(1.,.28,.05)*fire.w*glow*1.1/(1.+l*9.)*(.45+.55*max(dot(n,normalize(d)),0.));
   o=vec4(film(c),1); }`);
-      this.mesh = st.many(st.mesh(CUBE.pos, CUBE.nor, CUBE.idx), 3, CUBES); this.rnd = dice(21); this.reset();
+      this.mesh = st.many(st.mesh(CUBE.pos, CUBE.nor, CUBE.idx), 3, CUBES + 32); this.rnd = dice(21); this.reset();
     }
     reset() { this.air.clear(); this.big.fill(0); this.half.fill(0); this.src = []; this.next = 0; this.t = 0; this.wait = .35; this.left = 0; this.fire = [0, 0, 0, 0]; this.mesh.count = 0; this.pairs = []; }
     /// Something goes off here.
@@ -198,26 +198,39 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float t=h
       // Most cubes lie almost straight, as if cut from one block; they begin to tumble once they are loose.
       const ax = V.unit([r() - .5, r() - .5, r() - .5]); this.axis.set(ax, I); this.ang[i] = (r() - .5) * .9; this.rate[i] = (r() - .5) * 5; const b = r(); this.big[i] = (.0115 + .0150 * b * b + (r() < .10 ? .009 : 0)) * 1.08 / Math.cbrt(this.ease) * this.set.size; this.half[i] = 0; this.temp[i] = .93 + .12 * r(); this.age[i] = 0; this.life[i] = this.set.life * (.62 + .6 * r());
     }
-    step(dt, hands, auto) {
-      const { set: S, air, pos, vel, big, half, temp, age, life, ang, rate, rad } = this; this.t += dt; air.wind = S.wind; air.curl = .22 + .2 * S.rough;
-      if (auto) { this.wait -= dt; if (this.wait <= 0) { this.boom((this.rnd() - .5) * .3, .06, (this.rnd() - .5) * .2); this.wait = 3.3; } } else this.wait = min(this.wait, 1.2);
+    /// Who burns, and how many new cubes that gives.
+    light(dt, hands, auto) {
+      const S = this.set; if (auto) { this.wait -= dt; if (this.wait <= 0) { this.boom((this.rnd() - .5) * .3, .06, (this.rnd() - .5) * .2); this.wait = 3.3; } } else this.wait = min(this.wait, 1.2);
       hands.forEach((h, i) => { if (h.on && h.hit) { this.pairs[i] = this.boom(...(h.aim || h.p)); } if (!h.down) this.pairs[i] = null; const s = this.pairs[i]; // held: the fire keeps coming and follows the hand
         if (s && h.down && s.t > .5 && s.t < 4) { s.last = s.t + .12; const p = h.aim || h.p; for (const [c, k, l] of [['x', 0, 1.25], ['z', 2, 1.25]]) s[c] += (max(-l, min(l, p[k])) - s[c]) * settle(8, dt); s.y += (max(.05, p[1]) - s.y) * settle(8, dt); } });
       for (const s of this.src) { s.t += dt; const e = min(1, s.t * 6) * max(0, min(1, (s.last - s.t) * 4)); s.e = e; s.due += S.amount * this.ease * s.k * dt * (s.t < .25 ? .9 : 1.25) * (e > 0 ? 1 : 0); while (s.due > 1) { s.due--; this.born(s, s.y < .25); } } this.src = this.src.filter(s => s.t < s.last);
+    }
+    /// What the fire does to the air.
+    blow(D) {
+      const { set: S, air } = this;
+      for (const s of this.src) for (const j of s.jets) { if (s.t < j.late) continue; const w = s.t * 6 + s.seed + j.x * 40, puff = .55 + .65 * max(0, sin(w * 1.4)), f = S.force * s.k * j.k * s.e;
+        air.feed(s.x + j.x + .05 * sin(w), s.y + j.y + .07, s.z + j.z + .05 * cos(w * .8), .17 + .07 * min(1, s.t * 2), 1, 1.9 * f, (s.t - j.late < .2 ? 26 : 9) * f * puff, D); const l = 1.3 * f * puff; air.push(s.x + j.x * 1.5, s.y + .14, s.z + j.z * 1.5, .16, j.lean[0] * l, 1.5 * f, j.lean[1] * l, D); }
+    }
+    /// Does this hand stir the smoke?
+    stirs(h) { return h.on; }
+    /// More cubes to draw, behind the n that fly.
+    more(d, n) { return n; }
+    step(dt, hands, auto) {
+      const { set: S, air, pos, vel, big, half, temp, age, life, ang, rate, rad, grip, bud, swell } = this; this.t += dt; air.wind = S.wind; air.curl = .22 + .2 * S.rough; this.light(dt, hands, auto);
       // The air is worked out thirty times a second whatever the screen does.
       this.left = min(this.left + dt, .1); const D = 1 / 30;
       while (this.left >= D) {
-        this.left -= D; for (const s of this.src) for (const j of s.jets) { if (s.t < j.late) continue; const w = s.t * 6 + s.seed + j.x * 40, puff = .55 + .65 * max(0, sin(w * 1.4)), f = S.force * s.k * j.k * s.e;
-          air.feed(s.x + j.x + .05 * sin(w), s.y + j.y + .07, s.z + j.z + .05 * cos(w * .8), .17 + .07 * min(1, s.t * 2), 1, 1.9 * f, (s.t - j.late < .2 ? 26 : 9) * f * puff, D); const l = 1.3 * f * puff; air.push(s.x + j.x * 1.5, s.y + .14, s.z + j.z * 1.5, .16, j.lean[0] * l, 1.5 * f, j.lean[1] * l, D); }
-        for (const h of hands) if (h.on && V.len(h.v) > .1) air.push(...h.p, .45, ...h.v.map(v => max(-6, min(6, v))), D); air.step(D);
+        this.left -= D; this.blow(D);
+        for (const h of hands) if (this.stirs(h) && V.len(h.v) > .1) air.push(...h.p, .45, ...h.v.map(v => max(-6, min(6, v))), D); air.step(D);
       }
-      const o = [0, 0, 0, 0, 0], w = [0, 0, 0], ease = settle(11, dt), hs = hands.filter(h => h.on); let hx = 0, hy = 0, hz = 0, hot = 0; air.crowd(pos, half, CUBES);
+      const o = [0, 0, 0, 0, 0], w = [0, 0, 0], firm = settle(grip, dt), hs = hands.filter(h => this.stirs(h)); let hx = 0, hy = 0, hz = 0, hot = 0; air.crowd(pos, half, CUBES);
       for (let i = 0; i < CUBES; i++) {
         if (big[i] <= 0) { rad[i] = 0; continue; } const I = i * 3; age[i] += dt; if (age[i] > life[i]) { big[i] = half[i] = rad[i] = 0; continue; }
         let x = pos[I], y = pos[I + 1], z = pos[I + 2]; air.at(x, y, z, o); whirl(x, y - this.t * .25, z, this.t * .8, 4.2, w); const loose = min(1, age[i] / 1.6), k = S.rough * (.10 + .17 * loose), out = max(0, y - 3.6);
+        const ease = bud && age[i] < .7 ? settle(3 + (grip - 3) * age[i] / .7, dt) : firm; // thrown cubes fly on for a while before the air has them
         vel[I] += (o[0] + w[0] * k - vel[I]) * ease; vel[I + 1] += (o[1] + w[1] * k + .12 + out - vel[I + 1]) * ease; vel[I + 2] += (o[2] + w[2] * k - vel[I + 2]) * ease;
         for (const h of hs) { const dx = x - h.p[0], dy = y - h.p[1], dz = z - h.p[2], d = dx * dx + dy * dy + dz * dz; if (d < .09 && !h.down) { const f = settle(14, dt) * (1 - d / .09); vel[I] += (h.v[0] - vel[I]) * f; vel[I + 1] += (h.v[1] - vel[I + 1]) * f; vel[I + 2] += (h.v[2] - vel[I + 2]) * f; } if (d < .0144 && !h.down) { const m = (.12 - sqrt(d)) / (sqrt(d) + .001) * settle(18, dt); x += dx * m; y += dy * m; z += dz * m; } }
-        x += vel[I] * dt; y += vel[I + 1] * dt; z += vel[I + 2] * dt; const grow = step01(0, .16, age[i]), gone = 1 - step01(life[i] * .62, life[i], age[i]), s = half[i] = big[i] * grow * gone; if (y < s) { y = s; if (vel[I + 1] < 0) vel[I + 1] = 0; }
+        x += vel[I] * dt; y += vel[I + 1] * dt; z += vel[I + 2] * dt; const grow = bud ? min(1, .3 + age[i] * 40) * (bud + (1 - bud) * step01(0, swell, age[i])) : step01(0, swell, age[i]), gone = 1 - step01(life[i] * .62, life[i], age[i]), s = half[i] = big[i] * grow * gone; if (y < s) { y = s; if (vel[I + 1] < 0) vel[I + 1] = 0; }
         pos[I] = x; pos[I + 1] = y; pos[I + 2] = z; rad[i] = s * 1.22;
         // On the skin of the cloud a cube cools fast; deep inside it stays red for long.
         const open = 1 - min(1, o[4] * 3.2), patch = sin(x * 7.1 + this.t * .5 + sin(z * 6.3)) * cos(y * 5.7 - this.t * 1.1 + sin(x * 5.1)) + .4 * sin(z * 11 + y * 9 - this.t * 2); temp[i] = max(0, temp[i] - dt * S.cool * (.22 + .34 * open) * (.45 + 1.0 * temp[i] ** 2 + .25 * (temp[i] > .72)) * (.80 + .4 * (i * .618 % 1)) * max(.15, 1 + .75 * patch)); this.temp[i] = temp[i]; ang[i] += rate[i] * loose * loose * dt * min(1.4, .3 + hypot(vel[I], vel[I + 1], vel[I + 2]));
@@ -226,10 +239,53 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float t=h
       this.hash.fill(pos, CUBES, rad); this.hash.part(pos, rad, CUBES, .32);
       let n = 0; const d = this.mesh.data; for (let i = 0; i < CUBES; i++) { if (half[i] < .0008) continue; const I = i * 3, k = n++ * 12; d[k] = pos[I]; d[k + 1] = max(half[i], pos[I + 1]); d[k + 2] = pos[I + 2]; d[k + 3] = half[i]; d[k + 4] = this.axis[I]; d[k + 5] = this.axis[I + 1]; d[k + 6] = this.axis[I + 2]; d[k + 7] = ang[i]; d[k + 8] = temp[i]; d[k + 9] = this.open[i]; }
       { let bx = 0, bz = 0, bn = 0; for (let i = 0; i < CUBES; i += 3) if (half[i] > .004 && pos[i * 3 + 1] < .35) { bx += pos[i * 3]; bz += pos[i * 3 + 2]; bn++; } const b = this.blot ||= [0, .24, 0, 0], e = settle(8, dt); if (bn) { b[0] += (bx / bn - b[0]) * e; b[2] += (bz / bn - b[2]) * e; } b[3] += (min(.62, bn / 160) - b[3]) * e; }
-      this.stage.send(this.mesh, n); if (hot > 1e-6) { const f = this.fire, e = settle(14, dt); f[0] += (hx / hot - f[0]) * e; f[1] += (hy / hot - f[1]) * e; f[2] += (hz / hot - f[2]) * e; f[3] += (min(1.6, hot * 2.4) - f[3]) * e; } else this.fire[3] *= exp(-dt * 6);
+      n = this.more(d, n); this.stage.send(this.mesh, n); if (hot > 1e-6) { const f = this.fire, e = settle(14, dt); f[0] += (hx / hot - f[0]) * e; f[1] += (hy / hot - f[1]) * e; f[2] += (hz / hot - f[2]) * e; f[3] += (min(1.6, hot * 2.4) - f[3]) * e; } else this.fire[3] *= exp(-dt * 6);
     }
     draw(st, v) { st.use(v.shadow ? this.dark : this.look, v, { glow: this.set.glow, fire: this.fire }); st.draw(this.mesh, this.mesh.count); }
   }
+
+  // ---------- The same cubes out of a nozzle ----------
+  /// A flamethrower. A hand brings where the nozzle is ('from') and where it points ('dir'); 'down' is the trigger.
+  class Flame extends Blast {
+    constructor(st) {
+      super(st, [['power', 'Pressure', 'How far it reaches', .3, 2, .05, 1], ['amount', 'Cubes', 'In a second', 500, 5000, 100, 2900], ['size', 'Cube size', '', .5, 2, .05, 1], ['spread', 'Spread', 'Low: a thin jet', 0, 3, .05, 1], ['cool', 'Cooling', 'How soon fire turns to smoke', .2, 3, .05, 1], ['life', 'Smoke lasts', 'Seconds', 1, 6, .1, 2.5], ['rough', 'Rough air', 'Small whirls that tear the flame', 0, 3, .05, 1.2], ['wind', 'Wind', 'To the side', -2, 2, .05, 0], ['glow', 'Fire brightness', '', 0, 3, .05, 1.15]], [40, 28, 40]);
+      this.nozzle = true; this.view = [.5, .1]; this.focus = [0, .95, -.2]; this.away = 2.75; this.sun = { dir: [.80, .62, .35], at: [0, .7, -.2], r: 2.9 }; this.grip = 9; this.bud = .42; this.swell = .75; this.air.lift = 4.2;
+    }
+    reset() { super.reset(); this.jets = [0, 1].map(() => ({ on: false, seen: false, e: 0, due: 0, from: [0, 1, 1], dir: [0, 0, -1], was: [], heat: 0 })); this.wait = 0; }
+    stirs(h) { return h.on && h.real && !h.down; }
+    light(dt, hands, auto) {
+      const S = this.set, r = this.rnd; this.wait += dt; const fire = hands.filter((h, i) => h.down || (auto && !i)).length || 1, rate = min(S.amount * this.ease, CUBES / (S.life * 1.05)) / fire;
+      hands.slice(0, 2).forEach((h, i) => {
+        const j = this.jets[i], own = auto && !i && !h.real; j.seen = !!h.from && (h.on || !h.real); if (!j.seen) { j.on = false; j.e = 0; j.was.length = 0; return; }
+        j.from = h.from; let d = h.dir; if (own) { const a = this.wait; d = V.unit(V.add(h.home, [.26 * sin(a * .9), .10 * sin(a * 1.37 + 1), .26 * cos(a * .8)])); } // left alone, it sweeps to and fro
+        j.on = h.down || (own && this.wait % 5.2 < 3.6); j.e += ((j.on ? 1 : 0) - j.e) * settle(j.on ? 14 : 9, dt); const k = settle(own ? 6 : 22, dt); j.dir = V.unit(j.dir.map((x, c) => x + (d[c] - x) * k)); j.heat += ((j.on ? 1.02 : 0) - j.heat) * settle(j.on ? 9 : .8, dt);
+        // The jet further out is where the nozzle pointed a moment ago, so a swing bends it like a whip.
+        j.was.unshift({ t: this.t, e: j.e, from: [...j.from], dir: [...j.dir] }); while (j.was.length > 80 || (j.was.length && this.t - j.was[j.was.length - 1].t > .8)) j.was.pop();
+        if (!j.on) { j.due = 0; return; } j.due += rate * j.e * dt; const v = this.speed(), [a, b] = side(j.dir), pulse = 1 + .12 * sin(this.t * 31) + .08 * sin(this.t * 47);
+        while (j.due > 1) {
+          j.due--; const n = this.next, I = n * 3; this.next = (n + 1) % CUBES; const q = r() * 6.283, edge = r() ** 1.5, w = S.spread * (.012 + .085 * edge), m = v * (.78 + .34 * r()) * pulse, c = cos(q) * w, s = sin(q) * w, late = r() * dt, f = j.from, D = j.dir;
+          for (let e = 0; e < 3; e++) { const u = (D[e] + a[e] * c + b[e] * s) * m; this.vel[I + e] = u; this.pos[I + e] = f[e] + (a[e] * cos(q) + b[e] * sin(q)) * .012 + u * late; this.axis[I + e] = r() - .5; } this.axis.set(V.unit([...this.axis.subarray(I, I + 3)]), I); if (this.pos[I + 1] < .02) this.pos[I + 1] = .02;
+          const x = r(); this.ang[n] = r() * 3; this.rate[n] = (r() - .5) * 9; this.big[n] = (.0125 + .0140 * x * x + (r() < .10 ? .008 : 0)) * S.size / Math.cbrt(this.ease); this.half[n] = 0; this.temp[n] = 1.08 - .24 * edge - .14 * r(); this.age[n] = late; this.life[n] = S.life * (.55 + .6 * r());
+        }
+      });
+    }
+    speed() { return 7.2 * sqrt(this.set.power); }
+    blow(D) {
+      const v = this.speed();
+      for (const j of this.jets) for (const [d, r] of [[.12, .15], [.40, .16], [.75, .19], [1.15, .22], [1.6, .26], [2.05, .30]]) {
+        const w = j.was.find(w => this.t - w.t >= d / v); if (!w || w.e < .05) continue; const p = V.add(w.from, w.dir, d), s = v * w.e * (1 - d * .30) * (.9 + .2 * sin(this.t * 23 + d * 9)); if (p[1] < .06) continue;
+        this.air.blast(...p, r, .55 + .45 * min(1, d), w.dir[0] * s, w.dir[1] * s, w.dir[2] * s, 5 * w.e, D);
+      }
+    }
+    /// The nozzle: a row of dark cubes, the last ones red from the heat.
+    more(d, n) {
+      for (const j of this.jets) { if (!j.seen) continue; const [a, b] = side(j.dir), t = Math.acos(max(-1, min(1, (a[0] + b[1] + j.dir[2] - 1) / 2))), s = 2 * sin(t) || 1, x = V.unit([(b[2] - j.dir[1]) / s, (j.dir[0] - a[2]) / s, (a[1] - b[0]) / s]);
+        for (let i = 0; i < 8; i++) { const k = n++ * 12, h = i < 5 ? .0095 : .0135 + (i - 5) * .003, o = i < 5 ? .004 + i * .017 : .092 + (i - 5) * .028; for (let e = 0; e < 3; e++) { d[k + e] = j.from[e] - j.dir[e] * o; d[k + 4 + e] = x[e]; } d[k + 3] = h; d[k + 7] = t; d[k + 8] = max(0, j.heat * (.86 - i * .17)); d[k + 9] = 1; } }
+      return n;
+    }
+  }
+  /// Two directions square to d, so that (a, b, d) turns like (x, y, z).
+  const side = d => { const a = V.unit(V.cross(Math.abs(d[1]) > .95 ? [0, 0, 1] : [0, 1, 0], d)); return [a, V.cross(d, a)]; };
 
   // ---------- 5. Fur ----------
   const TUFTS = 21000, R = .235;
@@ -325,6 +381,7 @@ void main(){ vec3 V=normalize(eye-ws),n=normalize(cross(dFdx(ws),dFdy(ws))); if(
   }
 
   root.TouchScenes = [
+    { key: 'flame', name: 'Flamethrower', by: 'Hajime Kutsuwada', make: s => new Flame(s), hint: 'Press and hold to fire. Move to aim.', tint: [1, .62, .03] },
     { key: 'blast', name: 'Explosion', by: 'Hajime Kutsuwada', make: s => new Blast(s), hint: 'Press anywhere to set it off. Hold to keep it burning. Sweep through the smoke to push it.', tint: [1, .35, .02] },
     { key: 'field', name: 'Field', by: 'Hajime Kutsuwada', make: s => new Field(s), hint: 'Move to stir the air. Press and hold to pour out points and gather them.', tint: [.9, .9, .9] },
     { key: 'cloth', name: 'Cloth ball', by: 'Hajime Kutsuwada', make: s => new Cloth(s), hint: 'Stroke it to turn it. Press on the strips to take hold, pull, and let go.', tint: [.02, .03, .03] },

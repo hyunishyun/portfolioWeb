@@ -1,6 +1,7 @@
 // What moves in the touch lab: air on a grid (for the explosion) and a hash that keeps thousands of bodies out of each other.
 // No drawing here, so node can test it.
 (function (root) {
+  const min1 = x => Math.min(1, x);
   /// Air in a box, in metres. Heat makes it rise, a source makes it swell, hands push it. The floor is closed, the sides and the top are open.
   class Air {
     constructor(nx, ny, nz, h) {
@@ -12,6 +13,11 @@
     /// Heat, an upward push and swelling in a ball at (x, y, z).
     feed(x, y, z, r, heat, up, swell, dt) {
       this.ball(x, y, z, r, (i, k) => { const a = k * Math.min(1, dt * 14); this.t[i] += (heat - this.t[i]) * a; this.v[i] += (up - this.v[i]) * a * .6; this.g[i] += swell * k; });
+      this.busy = 6;
+    }
+    /// A stretch of a jet: hot air that already flies at (vx, vy, vz).
+    blast(x, y, z, r, heat, vx, vy, vz, swell, dt) {
+      this.ball(x, y, z, r, (i, k) => { const a = min1(k * 2) * Math.min(1, dt * 16); this.t[i] += (heat - this.t[i]) * a * .8; this.u[i] += (vx - this.u[i]) * a; this.v[i] += (vy - this.v[i]) * a; this.w[i] += (vz - this.w[i]) * a; this.g[i] += swell * k; });
       this.busy = 6;
     }
     /// A hand of radius r takes the air along.
