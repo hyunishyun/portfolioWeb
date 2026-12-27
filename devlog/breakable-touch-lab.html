@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Touch lab, Breakable, Hyun Ha</title>
+<meta name="description" content="Six moving things to touch in the browser or in VR: an explosion of cubes, a field of points, a cloth ball, beads, fur and spikes. Studies for Breakable, a VR combat racing game by Hyun Ha.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--void:#0a0a0a;--sheet:#111;--hair:#2c2c2c;--edge:#4d4d4d;--fog:#b0b0b0;--pearl:#fff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--void);color:var(--pearl);font:400 16px/1.4 Helvetica,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(320px,380px)}
+button,input{font:inherit;color:inherit;border-radius:0}
+button{min-height:44px;padding:0 14px;border:1px solid var(--edge);background:var(--void);font-weight:700;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:hover{border-color:var(--pearl)}button:active{background:#333}button[aria-pressed=true],button.main{background:var(--pearl);border-color:var(--pearl);color:var(--void)}
+:focus-visible{outline:2px solid var(--pearl);outline-offset:3px}
+#stage{position:relative;overflow:hidden}#view{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#say{position:absolute;left:18px;top:16px;margin:0;max-width:min(60%,420px);pointer-events:none;font-size:15px;color:var(--fog)}#stage.day #say{color:#111}
+#panel{background:var(--sheet);border-left:1px solid var(--hair);overflow-y:auto;overflow-x:hidden;padding:18px 20px 36px;scrollbar-color:var(--hair) var(--sheet)}
+#home{display:inline-block;margin:0 0 10px;padding:8px 0;color:var(--fog);font-size:14px}#home:hover{color:var(--pearl)}
+h1{letter-spacing:-.02em;font-size:30px;line-height:1.1;margin:0 0 16px}h2{letter-spacing:-.01em;font-size:19px;line-height:1.2;margin:0}
+section{border-top:1px solid var(--hair);margin-top:20px;padding-top:16px}p{margin:8px 0 0}.dim{color:var(--fog);font-size:14px}
+#scenes{display:grid;grid-template-columns:1fr 1fr;gap:8px}#vr{width:100%;min-height:52px;margin-top:12px;font-size:16px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#speed{display:flex}#speed button+button{border-left:0}#speed button{padding:0 11px}
+.s{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:0 8px;align-items:center;margin-top:14px}.s label{font-weight:700}.s small{grid-column:1/-1;font-size:14px;color:var(--fog)}
+.s input[type=number],#paste{height:36px;border:1px solid var(--hair);background:var(--void);padding:0 6px;font-weight:700;text-align:right;-moz-appearance:textfield}.s input::-webkit-inner-spin-button{display:none}#paste{height:44px;flex:1;text-align:left;font-weight:400;padding:0 12px}
+.s input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.s input[type=range]::-webkit-slider-runnable-track{height:18px;background:linear-gradient(var(--pearl),var(--pearl)) calc(8px + (100% - 16px)*var(--d))/2px 18px no-repeat,linear-gradient(90deg,var(--fog) var(--p),var(--hair) var(--p)) 0 7px/100% 4px no-repeat}
+.s input[type=range]::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--fog) var(--p),var(--hair) var(--p))}
+.s input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--pearl)}.s input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:0;background:var(--pearl)}
+#note{min-height:1.4em;overflow-wrap:anywhere}
+@media(max-width:760px){body{grid-template:56% minmax(0,1fr)/minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--hair);padding:12px 16px 28px}#say{left:12px;top:10px;max-width:80%;font-size:14px}h1{font-size:24px;margin-bottom:10px}#scenes{grid-template-columns:repeat(3,1fr)}#scenes button{padding:0 4px}#home{margin:0;padding:4px 0}}
+</style></head><body>
+<main id="stage"><canvas id="view" aria-label="A scene in 3D that reacts to touch"></canvas><p id="say">Loading</p></main>
+<aside id="panel"><a id="home" href="breakable.html">Back to the devlog</a><h1>Touch lab</h1>
+<div id="scenes" role="group" aria-label="What to touch"></div><p class="dim" id="by"></p>
+<button id="vr" class="main" hidden>Enter VR</button><p class="dim" id="novr">With a headset, open this page in its browser to go in with your own hands.</p>
+<section><h2>Play</h2><div class="row"><div id="speed" role="group" aria-label="Speed"><button data-v="1" aria-pressed="true">1×</button><button data-v=".5" aria-pressed="false">½×</button><button data-v=".25" aria-pressed="false">¼×</button><button data-v="0" aria-pressed="false">Stop</button></div><button id="fresh">Start over</button><button id="auto" aria-pressed="true">Moves by itself</button></div>
+<p class="dim">Drag with the right mouse button, or with two fingers, to look around. Scroll or pinch to come closer.</p></section>
+<section><div class="head"><h2>Change it</h2><button id="reset">Reset</button></div><div id="set"></div></section>
+<section><h2>Share it</h2><div class="row"><button id="copy">Copy settings</button></div><div class="row"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load">Load</button></div><p id="note" class="dim" role="status"></p></section></aside>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<script src="../js/touch-lab/sim.js?v=1"></script><script src="../js/touch-lab/gl.js?v=1"></script><script src="../js/touch-lab/scenes.js?v=1"></script><script src="../js/touch-lab/app.js?v=1"></script>
+</body></html>
