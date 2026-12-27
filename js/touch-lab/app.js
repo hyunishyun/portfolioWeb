@@ -68,7 +68,7 @@
     idle += dt; const d = dt * speed; st.time += d; const slow = hands.map(h => ({ ...h, v: h.v }));
     const t0 = performance.now(); if (d > 0) now.step(d, slow, auto && idle > (def.key === 'blast' ? 4 : 2.5));
     // A slower machine, or a headset, gets fewer bodies rather than fewer pictures.
-    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && load > 2)) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
+    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && load > 2 && now.ease > .8)) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
   }
   function size() { const r = min(devicePixelRatio || 1, 2), w = max(2, Math.round(cv.clientWidth * r)), h = max(2, Math.round(cv.clientHeight * r)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
   function draw() { size(); st.frame(now, [camera()], null); }
