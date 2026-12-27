@@ -7,7 +7,7 @@
   class Scene {
     constructor(stage, list) { this.stage = stage; this.gl = stage.gl; this.list = list; this.set = {}; for (const s of list) this.set[s[0]] = s[6]; this.t = 0; this.ease = 1; }
     /// The same shader with and without its colours: the second only throws the shadow.
-    pair(vs, fs) { this.look = this.stage.program(vs, fs); this.dark = this.stage.program(vs, NONE); }
+    pair(vs, fs) { this.vs = vs; this.fs = fs; this.look = this.stage.program(vs, fs); this.dark = this.stage.program(vs, NONE); }
     reset() {}
     calm() { return true; }
   }
@@ -15,10 +15,10 @@
   // ---------- 1. Field particles ----------
   const POINTS = 327680;
   class Field extends Scene {
-    constructor(st) {
-      super(st, [['flow', 'Wind strength', 'How hard the air carries the points', 0, 3, .05, 1.15], ['fine', 'Whirl size', 'High: many small folds', .4, 3, .05, 1.05], ['rise', 'Rising', 'Below zero they sink', -1, 2, .05, .62], ['pull', 'Grip', 'How hard a closed hand gathers them', 0, 3, .05, 1], ['life', 'How long they live', 'Seconds', 2, 14, .5, 8], ['light', 'Brightness', '', .1, 3, .05, 1], ['size', 'Point size', '', .4, 3, .05, 1]]);
+    constructor(st, list) {
+      super(st, list || [['flow', 'Wind strength', 'How hard the air carries the points', 0, 3, .05, 1.15], ['fine', 'Whirl size', 'High: many small folds', .4, 3, .05, 1.05], ['rise', 'Rising', 'Below zero they sink', -1, 2, .05, .62], ['pull', 'Grip', 'How hard a closed hand gathers them', 0, 3, .05, 1], ['life', 'How long they live', 'Seconds', 2, 14, .5, 8], ['light', 'Brightness', '', .1, 3, .05, 1], ['size', 'Point size', '', .4, 3, .05, 1]]);
       this.room = { kind: 0, half: [4, 2, 4] }; this.focus = [0, 1.25, 0]; this.away = 3.3; const gl = this.gl;
-      this.move = st.program(HEAD + NOISE + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec4 A; out vec4 B;
+      this.none = NONE; this.move = st.program(this.moveVS = HEAD + NOISE + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec4 A; out vec4 B;
 uniform float dt,time,flow,fine,rise,grip,life; uniform vec4 hand[2],from[3]; uniform vec3 way[2],to[3]; uniform vec2 born[3]; uniform float top;
 uint mixer(uint x){ x^=x>>16; x*=0x7feb352dU; x^=x>>15; x*=0x846ca68bU; x^=x>>16; return x; }
 vec3 dice(uint s){ uint a=mixer(s),b=mixer(a+17U),c=mixer(b+91U); return vec3(a,b,c)/4294967295.; }
@@ -55,8 +55,11 @@ void main(){ gl_Position=vp*vec4(a.xyz,1); float w=max(gl_Position.w,.05),q=size
       const born = new Float32Array(6), from = new Float32Array(12), to = new Float32Array(9);
       src.slice(0, 3).forEach(([a, b, r, k], i) => { const n = min(POINTS / 8, floor(POINTS / S.life * dt * k)); if (this.next + n > POINTS) this.next = 0; born[i * 2] = this.next; born[i * 2 + 1] = n; this.next += n; from.set([...a, r], i * 4); to.set(b, i * 3); });
       const hd = new Float32Array(8), way = new Float32Array(6); hands.slice(0, 2).forEach((h, i) => { hd.set([...h.p, h.on ? h.down ? 2 : 1 : 0], i * 4); way.set(h.v.map(v => max(-4, min(4, v))), i * 3); });
-      gl.useProgram(this.move); st.set(this.move, { dt, time: t, flow: S.flow, fine: S.fine, rise: S.rise, grip: S.pull, life: S.life, top: 2.35, hand: { v4: hd }, way: { v3: way }, from: { v4: from }, to: { v3: to } }); if (this.move.at.born) gl.uniform2fv(this.move.at.born, born);
-      const [a, b] = this.bufs; gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, null); gl.bindVertexArray(a.vao); gl.enable(gl.RASTERIZER_DISCARD); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, b.tf); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, POINTS); gl.endTransformFeedback(); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); gl.disable(gl.RASTERIZER_DISCARD); gl.bindVertexArray(null); this.bufs.reverse();
+      gl.useProgram(this.move); st.set(this.move, { dt, time: t, flow: S.flow, fine: S.fine, rise: S.rise, grip: S.pull, life: S.life, top: 2.35, hand: { v4: hd }, way: { v3: way }, from: { v4: from }, to: { v3: to } }); if (this.move.at.born) gl.uniform2fv(this.move.at.born, born); this.fly();
+    }
+    /// Lets the graphics card move every point once, with whatever 'move' is set to.
+    fly() {
+      const gl = this.gl, [a, b] = this.bufs; gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, null); gl.bindVertexArray(a.vao); gl.enable(gl.RASTERIZER_DISCARD); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, b.tf); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, POINTS); gl.endTransformFeedback(); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); gl.disable(gl.RASTERIZER_DISCARD); gl.bindVertexArray(null); this.bufs.reverse();
     }
     draw(st, v) { const gl = this.gl; gl.useProgram(this.show); st.set(this.show, { vp: v.vp, px: v.h, light: this.set.light, size: this.set.size }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.bindVertexArray(this.bufs[0].vao); gl.drawArrays(gl.POINTS, 0, POINTS); gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); }
   }
@@ -64,8 +67,8 @@ void main(){ gl_Position=vp*vec4(a.xyz,1); float w=max(gl_Position.w,.05),q=size
   // ---------- 2. Cloth sphere ----------
   const NODES = 10, STRIPS = 2300;
   class Cloth extends Scene {
-    constructor(st) {
-      super(st, [['stiff', 'Stiffness', 'High: a brush. Low: wet hair', .02, 1, .01, .3], ['drag', 'Air drag', 'How much the air holds the strips back', .2, 8, .1, 2.6], ['fall', 'Gravity', '', 0, 6, .1, .8], ['len', 'Length', 'Of a strip, in metres', .25, .75, .01, .5], ['wide', 'Width', 'In millimetres', 3, 30, 1, 11], ['spin', 'Turning by itself', '', -4, 4, .1, 1.1], ['shine', 'Shine', '', 0, 3, .05, 1]]);
+    constructor(st, list) {
+      super(st, list || [['stiff', 'Stiffness', 'High: a brush. Low: wet hair', .02, 1, .01, .3], ['drag', 'Air drag', 'How much the air holds the strips back', .2, 8, .1, 2.6], ['fall', 'Gravity', '', 0, 6, .1, .8], ['len', 'Length', 'Of a strip, in metres', .25, .75, .01, .5], ['wide', 'Width', 'In millimetres', 3, 30, 1, 11], ['spin', 'Turning by itself', '', -4, 4, .1, 1.1], ['shine', 'Shine', '', 0, 3, .05, 1]]);
       this.room = { kind: 1, half: [3.6, 1.55, 3.6], tone: 1.0, cell: .62 }; this.view = [.62, -.10]; this.focus = [0, .98, 0]; this.away = 2.9; this.ball = .5; this.sun = { dir: [.12, 1, .18], at: [0, .9, 0], r: 1.9 }; const gl = this.gl, N = NODES * STRIPS;
       this.pos = new Float32Array(N * 4); this.old = new Float32Array(N * 3); this.dir = new Float32Array(STRIPS * 3); this.held = new Int8Array(STRIPS).fill(-1); const r = dice(5);
       for (let i = 0; i < STRIPS; i++) { const y = 1 - 2 * (i + .5) / STRIPS, a = i * 2.399963, q = sqrt(1 - y * y); this.dir.set(V.unit([q * cos(a) + (r() - .5) * .09, y + (r() - .5) * .09, q * sin(a) + (r() - .5) * .09]), i * 3); }
@@ -122,8 +125,8 @@ void main(){ vec3 V=normalize(eye-ws),n=normalize(nn); if(dot(n,V)<0.) n=-n; n=n
   // ---------- 3. Beads ----------
   const BEADS = 5200;
   class Beads extends Scene {
-    constructor(st) {
-      super(st, [['pull', 'Pull together', 'How strongly the beads flock', 0, 3, .05, 1], ['wild', 'Restless', 'Whirls that tear the flock into arms', 0, 3, .05, 1], ['grip', 'Hand strength', 'How hard a closed hand draws them', 0, 4, .05, 1.5], ['fall', 'Gravity', '', 0, 8, .1, 1.1], ['spread', 'How far the blue runs', 'From bead to bead', 0, 1, .01, .22], ['fade', 'Blue lasts', 'Seconds', .2, 6, .1, 1.0], ['size', 'Bead size', '', .5, 1.6, .05, 1]]);
+    constructor(st, list) {
+      super(st, list || [['pull', 'Pull together', 'How strongly the beads flock', 0, 3, .05, 1], ['wild', 'Restless', 'Whirls that tear the flock into arms', 0, 3, .05, 1], ['grip', 'Hand strength', 'How hard a closed hand draws them', 0, 4, .05, 1.5], ['fall', 'Gravity', '', 0, 8, .1, 1.1], ['spread', 'How far the blue runs', 'From bead to bead', 0, 1, .01, .22], ['fade', 'Blue lasts', 'Seconds', .2, 6, .1, 1.0], ['size', 'Bead size', '', .5, 1.6, .05, 1]]);
       this.room = { kind: 1, half: [4, 1.7, 4], tone: 1.0, cell: .9 }; this.view = [.35, -.09]; this.focus = [0, 1.15, 0]; this.away = 3.45; this.sun = { dir: [.2, 1, .25], at: [0, 1.2, 0], r: 2.1 }; const r = dice(11);
       this.pos = new Float32Array(BEADS * 3); this.vel = new Float32Array(BEADS * 3); this.base = new Float32Array(BEADS); this.rad = new Float32Array(BEADS); this.glow = new Float32Array(BEADS); this.near = new Float32Array(BEADS); this.free = new Float32Array(BEADS); this.hash = new Hash(BEADS, .1);
       for (let i = 0; i < BEADS; i++) { const q = r(); this.base[i] = .010 + .026 * q ** 1.4 + (r() < .05 ? .012 : 0); this.free[i] = r() < .13 ? .12 + r() * .3 : .8 + r() * .4; }
@@ -296,9 +299,9 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float t=h
   const spine = (s, t, m) => [m[0] + .27 * sin(s * 4.3 + .55 + .35 * sin(t * .5)) + .05 * sin(t * .7 + s * 3), m[1] + .40 - .80 * s + .03 * sin(t * .9 + s * 5), m[2] + .13 * cos(s * 3.4 + t * .45)];
   const SPINE = 'uniform vec3 mid; vec3 spine(float s,float t){ return mid+vec3(.27*sin(s*4.3+.55+.35*sin(t*.5))+.05*sin(t*.7+s*3.),.40-.80*s+.03*sin(t*.9+s*5.),.13*cos(s*3.4+t*.45)); }\n';
   class Fur extends Scene {
-    constructor(st) {
-      super(st, [['len', 'Hair length', 'In centimetres', 3, 22, .5, 13], ['lie', 'Lying down', 'How flat the fur lies by itself', 0, 1.5, .05, .55], ['back', 'Stands up again', 'High: at once', .1, 6, .1, .5], ['comb', 'Combing', 'How far a stroke lays it over', 0, 3, .05, 1], ['glow', 'Warm light', '', 0, 3, .05, 1.3], ['reach', 'Size of the light', 'In centimetres', 5, 50, 1, 17], ['wind', 'Breeze', '', 0, 3, .05, .7]]);
-      this.room = { kind: 3, half: [4, 1.7, 4] }; this.focus = [0, 1.25, 0]; this.away = 2.6; this.ball = .42; this.sun = { dir: [.62, .80, .02], at: [0, 1.25, 0], r: 1.15 }; const r = dice(8);
+    constructor(st, list) {
+      super(st, list || [['len', 'Hair length', 'In centimetres', 3, 22, .5, 13], ['lie', 'Lying down', 'How flat the fur lies by itself', 0, 1.5, .05, .55], ['back', 'Stands up again', 'High: at once', .1, 6, .1, .5], ['comb', 'Combing', 'How far a stroke lays it over', 0, 3, .05, 1], ['glow', 'Warm light', '', 0, 3, .05, 1.3], ['reach', 'Size of the light', 'In centimetres', 5, 50, 1, 17], ['wind', 'Breeze', '', 0, 3, .05, .7]]);
+      this.room = { kind: 3, half: [4, 1.7, 4] }; this.R = R; this.focus = [0, 1.25, 0]; this.away = 2.6; this.ball = .42; this.sun = { dir: [.62, .80, .02], at: [0, 1.25, 0], r: 1.15 }; const r = dice(8);
       this.pair(HEAD + NOISE + SPINE + `layout(location=0) in vec3 pos; layout(location=2) in vec4 own; layout(location=3) in vec4 comb; uniform mat4 vp; uniform float t,len,lie,wind,core; out vec3 ws,nn,base; out vec4 uv;
 void main(){
   // Where on the sausage it grows: along the spine, round it, and over the two ends.
@@ -352,8 +355,8 @@ void main(){
   // ---------- 6. Spikes ----------
   const LOBES = 9;
   class Spikes extends Scene {
-    constructor(st) {
-      super(st, [['spike', 'Spike length', '', 0, 2.5, .05, 1], ['count', 'How many', 'High: many thin ones', 3, 12, .1, 7.2], ['pull', 'Magnet', 'How far they reach for a hand', 0, 2.5, .05, 1], ['pulse', 'Restless', 'How much it moves by itself', 0, 2.5, .05, 1], ['speed', 'Speed', '', 0, 3, .05, 1], ['shine', 'Shine', '', 0, 3, .05, 1]]);
+    constructor(st, list) {
+      super(st, list || [['spike', 'Spike length', '', 0, 2.5, .05, 1], ['count', 'How many', 'High: many thin ones', 3, 12, .1, 7.2], ['pull', 'Magnet', 'How far they reach for a hand', 0, 2.5, .05, 1], ['pulse', 'Restless', 'How much it moves by itself', 0, 2.5, .05, 1], ['speed', 'Speed', '', 0, 3, .05, 1], ['shine', 'Shine', '', 0, 3, .05, 1]]);
       this.room = { kind: 4, half: [2.5, 1.5, 2.5] }; this.focus = [0, 1.25, 0]; this.away = 2.25; this.ball = .42; this.sun = { dir: [.35, .9, .5], at: [0, 1.25, 0], r: 1.3 }; this.lobe = new Float32Array(LOBES * 4);
       this.pair(HEAD + NOISE + `layout(location=0) in vec3 pos; uniform mat4 vp; uniform vec3 mid; uniform vec4 lobe[${LOBES}]; uniform float t,spike,count; out vec3 ws; out float high;
 // How near a place is to the middle of its cell, 1 in the middle, and a number for the cell.
@@ -384,6 +387,7 @@ void main(){ vec3 V=normalize(eye-ws),n=normalize(cross(dFdx(ws),dFdy(ws))); if(
     draw(st, v) { const S = this.set; st.use(v.shadow ? this.dark : this.look, v, { mid: this.mid, lobe: { v4: this.lobe }, t: this.t, spike: S.spike, count: S.count, shine: S.shine }); st.draw(this.mesh); }
   }
 
+  root.TouchParts = { Field, Cloth, Beads, Fur, Spikes, SPINE, side, settle, step01, POINTS, NODES, STRIPS, BEADS };
   root.TouchScenes = [
     { key: 'flame', name: 'Flamethrower', by: 'Hajime Kutsuwada', make: s => new Flame(s), hint: 'Press and hold to fire. Move to aim.', tint: [1, .62, .03] },
     { key: 'blast', name: 'Explosion', by: 'Hajime Kutsuwada', make: s => new Blast(s), hint: 'Press anywhere to set it off. Hold to keep it burning. Sweep through the smoke to push it.', tint: [1, .35, .02] },
