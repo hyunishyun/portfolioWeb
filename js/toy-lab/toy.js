@@ -34,7 +34,7 @@
     deep: rgb(.05, .035, .16), mid: rgb(.33, .24, .82), high: rgb(1, .86, 1), paint: rgb(.004, .205, .055), inside: rgb(1, .42, .05), // colours
     hue: 0, colour: 1, own: 0, vary: 0,
     lump: 0, whirl: 0, pull: 0, ram: 14,                                                             // in pieces, round and round, inwards; ridden down
-    cut: .05, slide: .75, fling: 3, blade: 1, haze: 1, threads: 16, fray: 1, trail: .32, dark: .05, cables: 26, charge: 1.8, gain: 2.5, edge: rgb(.07, .095, .8), // the sword of light
+    cut: .05, slide: 2.4, fling: 7.5, blade: 1, haze: .4, threads: 40, fray: 2.6, trail: .74, dark: .31, goo: 34, charge: 1.6, gain: 5.4, edge: rgb(.07, .095, .8), // the sword of light
     hits: 4, crack: 16, blow: 9, open: 1, sort: 11, again: 3,                                        // breaking whole
     full: 0, grain: .024, bite: .16, inner: 1, crumble: .5, shock: 1, spread: 5, stiff: 1, wobble: .35, touch: 2.2, breathe: .3, hold: .4 // full 1: all of it is points, inside too
   });

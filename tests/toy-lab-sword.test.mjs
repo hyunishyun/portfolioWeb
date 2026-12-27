@@ -42,7 +42,20 @@ test('never more than three flashes a second, however wildly one cuts', () => {
 test('a charge only ever gets brighter, and is told how far it came', () => {
   const b = Blade(), out = new Float32Array(SIZE * 72000), sum = () => b.lamps(F, 6).reduce((s, l) => s + l[3], 0); b.load([.5, 1.6, 0], [.6, .5, .2], [1, 0, 0]); let last = 0;
   for (let i = 0; i < 60 * F.charge + 5; i++) { b.step(F, 1 / 60); const now = sum(); assert.ok(now > last * .97 && now - last < .2, `${last} to ${now}`); last = now; }
-  const { n, black } = b.fill(F, out); assert.ok(n > black && black > 0 && n < 72000 && finite(out, n * SIZE)); assert.equal(b.release(), 1);
+  const n = b.fill(F, out); assert.ok(n > 0 && n < 72000 && finite(out, n * SIZE)); assert.equal(b.release(), 1);
   for (let i = 0; i < 60; i++) b.step(F, 1 / 60); assert.ok(b.lamps(F, 6).length <= 1);
 });
 test('half a charge is half as strong', () => { const b = Blade(); b.load([0, 1, 0], [0, 0, 0], [1, 0, 0]); for (let i = 0; i < 30 * F.charge; i++) b.step(F, 1 / 60); assert.ok(Math.abs(b.release() - .5) < .03); });
+test('the liquid is there only while it charges and just after, and keeps to its room', () => {
+  const b = Blade(), full = { ...F, goo: 60 }, out = new Float32Array(10 * 4000); b.hold([0, 1, 0], [0, 0, 0], false); b.step(full, 1 / 60); assert.equal(b.goo(full, out), 0);
+  b.load([.5, 1.6, 0], [.6, .5, .2], [1, 0, 0]); let most = 0;
+  for (let i = 0; i < 200; i++) { b.step(full, 1 / 60); const n = b.goo(full, out); assert.ok(n > 20 && n < 4000 && finite(out, n * 10), String(n)); for (let k = 0; k < n; k++) for (const [at, r] of [[0, 3], [4, 7]]) { assert.ok(out[k * 10 + r] >= 0 && out[k * 10 + r] < .15); most = Math.max(most, Math.hypot(out[k * 10 + at] - .55, out[k * 10 + at + 1] - 1, out[k * 10 + at + 2])); } }
+  assert.ok(most > .6 && most < 4, String(most)); b.release(); b.step(full, 1 / 60); assert.ok(b.goo(full, out) > 80); for (let i = 0; i < 150; i++) b.step(full, 1 / 60); assert.equal(b.goo(full, out), 0);
+});
+test('what the sword leaves behind fades: the oldest of its trail first, at the end the blade too', () => {
+  const b = Blade(), out = new Float32Array(SIZE * 72000), light = () => { const n = b.fill(F, out); let s = 0; for (let i = 0; i < n; i++) s += out[i * SIZE + 8]; return s; };
+  for (let i = 0; i < 20; i++) { b.hold([i * .05, 1, 0], [i * .05, 0, 0], true); b.step(F, 1 / 60); } let last = Infinity;
+  const side = far => { const n = b.fill(F, out); let s = 0; for (let i = 0; i < n; i++) if (far ? out[i * SIZE] < .3 : out[i * SIZE] > .5 && out[i * SIZE] < .8) s = Math.max(s, out[i * SIZE + 8]); return s; }; assert.ok(side(true) < side(false));
+  for (let k = 0; k < 8; k++) { for (let i = 0; i < 12; i++) b.step(F, 1 / 60); const now = light(); assert.ok(now < last || now === 0, `${now} after ${last}`); last = now; }
+  for (let i = 0; i < 60; i++) b.step(F, 1 / 60); assert.equal(light(), 0); assert.equal(b.busy, false);
+});
