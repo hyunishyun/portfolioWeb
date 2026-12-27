@@ -74,7 +74,7 @@
     /// The air at a place: out = [u, v, w, heat, crowd].
     at(x, y, z, out) {
       const { nx, ny, nz, sy, sz, h, u, v, w, t, mass: q } = this; x = (x - this.ox) / h - .5; y = y / h - .5; z = (z - this.oz) / h - .5;
-      const top = y > ny - 2.01; x = x < 0 ? 0 : x > nx - 1.01 ? nx - 1.01 : x; y = y < 0 ? 0 : top ? ny - 2.01 : y; z = z < 0 ? 0 : z > nz - 1.01 ? nz - 1.01 : z;
+      const top = y > ny - 2.01; x = x < 1 ? 1 : x > nx - 2.01 ? nx - 2.01 : x; y = y < 0 ? 0 : top ? ny - 2.01 : y; z = z < 1 ? 1 : z > nz - 2.01 ? nz - 2.01 : z; // the outermost cells always stand still, so past the sides the air is that of the last moving ones
       const X = x | 0, Y = y | 0, Z = z | 0, e = x - X, f = y - Y, l = z - Z, j = X + Y * sy + Z * sz, E = 1 - e, F = 1 - f, L = 1 - l;
       const A = E * F * L, B = e * F * L, C = E * f * L, D = e * f * L, G = E * F * l, H = e * F * l, I = E * f * l, J = e * f * l, j1 = j + sy, j2 = j + sz, j3 = j2 + sy;
       const g = s => A * s[j] + B * s[j + 1] + C * s[j1] + D * s[j1 + 1] + G * s[j2] + H * s[j2 + 1] + I * s[j3] + J * s[j3 + 1];
