@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import '../js/toy-lab/toy.js';
 import '../js/toy-lab/blade.js';
 
-const { STYLES, MOTION, defaults, read, styled, styleOf, Toy, Solid } = globalThis.ToyLab, { Blade, SIZE, REST } = globalThis.ToyBlade, F = { ...defaults(), full: 1 }, front = [0, 0, -1], eye = [0, 1, 5];
+const { STYLES, MOTION, defaults, read, styled, styleOf, Toy, Solid } = globalThis.ToyLab, { Blade, hilt, SIZE, REST } = globalThis.ToyBlade, F = { ...defaults(), full: 1 }, front = [0, 0, -1], eye = [0, 1, 5];
 const load = name => { const b = readFileSync(new URL(`../media/breakable/toy-lab/${name}.bin`, import.meta.url)); return read(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, rifle = load('rifle');
 const ray = (x, y) => { const v = [x - eye[0], y - eye[1], -eye[2]], l = Math.hypot(...v); return v.map(c => c / l); };
 const finite = (out, n) => { for (let i = 0; i < n; i++) if (!Number.isFinite(out[i])) return false; return true; };
@@ -35,27 +35,30 @@ test('the sword takes the upper part off in one piece, which bursts a little lat
   for (let i = 0; i < 400; i++) toy.step(look, 1 / 60, null); assert.equal(toy.busy, false);
 });
 test('beside the soldier it cuts nothing', () => { const toy = Solid(rifle, F); assert.equal(toy.slash(F, eye, ray(2, 1), ray(3, 1)), null); assert.equal(toy.left, 1); });
+test('the cut glows and cools, and leaves the rest of the soldier alone', () => {
+  const look = { ...F, breathe: 0 }, toy = Solid(rifle, look), g = toy.points; for (let i = 0; i < 10; i++) toy.slash(look, eye, ray(-1 + i * .2, 1), ray(-.8 + i * .2, 1));
+  for (let i = 0; i < g.n; i++) if (g.rest[i * 3 + 1] < .6) assert.equal(g.cut[i], 0);
+  const mean = () => { let s = 0, n = 0; for (let i = 0; i < g.n; i++) if (g.cut[i] === 1) { s += g.hot[i]; n++; } assert.ok(n > 50, String(n)); return s / n; }; let last = mean(); assert.ok(last > .95);
+  for (let k = 0; k < 6; k++) { for (let i = 0; i < 20; i++) toy.step(look, 1 / 60, null); const now = mean(); assert.ok(now < last); last = now; } assert.ok(last < .08, String(last));
+});
+const up = [0, 1, 0], swept = n => new Float32Array(SIZE * n);
 test('never more than three flashes a second, however wildly one cuts', () => {
-  const b = Blade(); let was = 0, flashes = 0; for (let i = 0; i < 600; i++) { b.hold([0, 1, 0], [0, 0, 0], true); b.strike([0, 1, 0], [.1, 1, 0]); if (b.flash > was + .2) flashes++; b.step(F, 1 / 60); was = b.flash; }
+  const b = Blade(); let was = 0, flashes = 0; for (let i = 0; i < 600; i++) { b.hold([0, 0, 0], up, true); b.strike(F, [0, 1, 0], [.1, 1, 0]); if (b.flash > was + .2) flashes++; b.step(F, 1 / 60); was = b.flash; }
   assert.ok(REST > 1 / 3 && flashes <= 30, String(flashes));
 });
-test('a charge only ever gets brighter, and is told how far it came', () => {
-  const b = Blade(), out = new Float32Array(SIZE * 72000), sum = () => b.lamps(F, 6).reduce((s, l) => s + l[3], 0); b.load([.5, 1.6, 0], [.6, .5, .2], [1, 0, 0]); let last = 0;
-  for (let i = 0; i < 60 * F.charge + 5; i++) { b.step(F, 1 / 60); const now = sum(); assert.ok(now > last * .97 && now - last < .2, `${last} to ${now}`); last = now; }
-  const n = b.fill(F, out); assert.ok(n > 0 && n < 72000 && finite(out, n * SIZE)); assert.equal(b.release(), 1);
-  for (let i = 0; i < 60; i++) b.step(F, 1 / 60); assert.ok(b.lamps(F, 6).length <= 1);
+test('the light shoots out of the hilt, goes back when the sword rests, and then all of it is gone', () => {
+  const b = Blade(); assert.equal(b.rod(F), null); b.hold([0, 1, 0], up, false); let last = 0;
+  for (let i = 0; i < 15; i++) { b.step(F, 1 / 60); const l = b.tip[1] - 1; assert.ok(l >= last && l <= F.long + 1e-9); last = l; } assert.ok(last > F.long * .99); assert.equal(b.rod(F).r, F.thick / 2);
+  for (let i = 0; i < 50; i++) b.step(F, 1 / 60); assert.equal(b.out, 1); for (let i = 0; i < 50; i++) b.step(F, 1 / 60); assert.equal(b.rod(F), null); for (let i = 0; i < 120; i++) b.step(F, 1 / 60); assert.equal(b.busy, false); assert.equal(b.hand, null);
 });
-test('half a charge is half as strong', () => { const b = Blade(); b.load([0, 1, 0], [0, 0, 0], [1, 0, 0]); for (let i = 0; i < 30 * F.charge; i++) b.step(F, 1 / 60); assert.ok(Math.abs(b.release() - .5) < .03); });
-test('the liquid is there only while it charges and just after, and keeps to its room', () => {
-  const b = Blade(), full = { ...F, goo: 60 }, out = new Float32Array(10 * 4000); b.hold([0, 1, 0], [0, 0, 0], false); b.step(full, 1 / 60); assert.equal(b.goo(full, out), 0);
-  b.load([.5, 1.6, 0], [.6, .5, .2], [1, 0, 0]); let most = 0;
-  for (let i = 0; i < 200; i++) { b.step(full, 1 / 60); const n = b.goo(full, out); assert.ok(n > 20 && n < 4000 && finite(out, n * 10), String(n)); for (let k = 0; k < n; k++) for (const [at, r] of [[0, 3], [4, 7]]) { assert.ok(out[k * 10 + r] >= 0 && out[k * 10 + r] < .15); most = Math.max(most, Math.hypot(out[k * 10 + at] - .55, out[k * 10 + at + 1] - 1, out[k * 10 + at + 2])); } }
-  assert.ok(most > .6 && most < 4, String(most)); b.release(); b.step(full, 1 / 60); assert.ok(b.goo(full, out) > 80); for (let i = 0; i < 150; i++) b.step(full, 1 / 60); assert.equal(b.goo(full, out), 0);
+test('a swing leaves a fan, brightest at the blade, that is gone in a moment; held still there is none', () => {
+  const b = Blade(), to = swept(1500), go = a => [Math.sin(a), Math.cos(a), 0]; for (let i = 0; i < 20; i++) { b.hold([0, 0, 0], go(i * .1), false); b.step(F, 1 / 60); }
+  const n = b.fan(F, to); assert.ok(n > 30 && n <= 1500 && finite(to, n * SIZE)); assert.ok(to[(n - 1) * SIZE + 3] > .3 && to[3] < .05, `${to[3]} to ${to[(n - 1) * SIZE + 3]}`);
+  for (let i = 0; i < 12; i++) b.step(F, 1 / 60); assert.equal(b.fan(F, to), 0); assert.equal(b.out, 1);
+  const c = Blade(); for (let i = 0; i < 60; i++) { c.hold([0, 0, 0], up, false); c.step(F, 1 / 60); } const m = c.fan(F, to); for (let i = 0; i < m; i++) assert.ok(to[i * SIZE + 3] < .01);
 });
-test('what the sword leaves behind fades: the oldest of its trail first, at the end the blade too', () => {
-  const b = Blade(), out = new Float32Array(SIZE * 72000), light = () => { const n = b.fill(F, out); let s = 0; for (let i = 0; i < n; i++) s += out[i * SIZE + 8]; return s; };
-  for (let i = 0; i < 20; i++) { b.hold([i * .05, 1, 0], [i * .05, 0, 0], true); b.step(F, 1 / 60); } let last = Infinity;
-  const side = far => { const n = b.fill(F, out); let s = 0; for (let i = 0; i < n; i++) if (far ? out[i * SIZE] < .3 : out[i * SIZE] > .5 && out[i * SIZE] < .8) s = Math.max(s, out[i * SIZE + 8]); return s; }; assert.ok(side(true) < side(false));
-  for (let k = 0; k < 8; k++) { for (let i = 0; i < 12; i++) b.step(F, 1 / 60); const now = light(); assert.ok(now < last || now === 0, `${now} after ${last}`); last = now; }
-  for (let i = 0; i < 60; i++) b.step(F, 1 / 60); assert.equal(light(), 0); assert.equal(b.busy, false);
+test('sparks fly from the cut, fall and go out; the lights are few', () => {
+  const b = Blade(), to = new Float32Array(8 * 264); for (let i = 0; i < 90; i++) { b.hold([0, 1, 0], up, true); b.strike({ ...F, sparks: 30 }, [0, 1, 0], [.1, 1, 0]); b.step(F, 1 / 60); assert.ok(b.lamps(F, 5).length <= 5); } const n = b.hot(to); assert.ok(n > 20 && n <= 264 && finite(to, n * 8));
+  for (let i = 0; i < 200; i++) b.step(F, 1 / 60); assert.equal(b.hot(to), 0); assert.equal(b.busy, false);
 });
+test('the hilt is closed round, with the light at its top', () => { const h = hilt(); assert.equal(h.length % 21, 0); let top = -1; for (let i = 0; i < h.length; i += 7) { top = Math.max(top, h[i + 1]); assert.ok(Math.abs(Math.hypot(h[i + 3], h[i + 4], h[i + 5]) - 1) < 1e-4); } assert.equal(top, 0); });
