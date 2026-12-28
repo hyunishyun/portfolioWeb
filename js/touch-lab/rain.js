@@ -3,7 +3,7 @@
 // strikes, smoke piles up into columns of billows, black and white, that lean with the wind: lit on top, dark below.
 (function (root) {
   const { HEAD, LIGHT, V, CUBE } = TouchGL, { dice } = TouchSim, { Grip, SKIN, Scene, side } = TouchParts, { sin, cos, min, max, exp, floor, sqrt, hypot, abs, PI } = Math;
-  const DROPS = 700, SPARKS = 2600, BOOMS = 320, DRAG = .9, PUSH = -2.6, OPEN = 1.5, STAY = 5.2, LAMPS = 8, MANY = 480, TAIL = 160, LAST = 2.4, PLUMES = 14, BILLOWS = 26, SMOKE = 15600, TURN = 12;
+  const DROPS = 700, SPARKS = 2600, BOOMS = 320, DRAG = .9, PUSH = -2.6, OPEN = 1.5, STAY = 5.2, LAMPS = 8, MANY = 480, TAIL = 160, LAST = 2.4, PLUMES = 20, BILLOWS = 26, SMOKE = 15600, TURN = 12;
   const NONE = HEAD + 'void main(){}', cut = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // The ground: even where one stands, churned earth further out.
   const lump = (x, z) => sin(x * 1.1 + 1.7 * sin(z * .63)) * sin(z * .97 + 1.3 * sin(x * .71 + 2)), high = (x, z) => { const d = hypot(x, z - 1.5), far = cut(3, 26, d); return far * (1.5 * lump(x * .045 + 2, z * .05) + .7 * lump(x * .13, z * .12 + 4) + .28 * lump(x * .41 + 1, z * .37)) + .035 * cut(1, 4, d) * lump(x * 1.3, z * 1.1) - .3 * far; };
@@ -54,7 +54,7 @@ float rnd(float n){ return fract(sin(n*12.9898)*43758.5453); } mat3 turn(vec3 a,
   float last=(black?${LAST.toFixed(1)}:.32)*eng,ds=last/(black?${(TAIL * .8).toFixed(1)}:${(TAIL * .2 - 1).toFixed(1)}),n=floor(now/ds)-(black?id-${(TAIL * .2).toFixed(1)}:id-1.),s=head?now:n*ds; if(head?now>b.w:(n<0.||s>b.w)) ${gone}
   float old=now-s,z=n+c.y*91.+(black?300.:0.),r1=rnd(z),r2=rnd(z+.37),r3=rnd(z+.71),go=clamp(old/last,0.,1.); if(head) z=c.y*91.; vec3 p=at(s),q=p*.031+c.y*vec3(3.,0.,7.); if(white) q=p*.16+c.y*vec3(3.,0.,7.); p+=(vec3(texture(grain,q).r,texture(grain,q+.37).r,texture(grain,q+.71).r)-.5)*(white?1.6*min(old*2.,1.)+.5*old:.5*old+.8*old*old/(1.+old))*curl*2.2+(vec3(r1,r2,r3)-.5)*(black?.35+1.5*sqrt(old):.25+.5*go);
   float size=head?.46:black?.20*(.85+.3*r2)*thick*smoke*smoothstep(.06,.30,old/eng)*(1.-smoothstep(.45,1.,go)):.30*(.8+.4*r2)*fire*(1.-go*go); if(d.w<0.) size*=head?.10:black?.45:.42; size=min(size,length(eye-p)*(black?(d.w<0.?.0030:.0060):.010));
-  mat3 R=turn(vec3(rnd(z),r2,r3)-.5,z*2.+(head?t*5.:old*(r1-.5)*(black?2.:9.))); if(white){ if(!black&&!head) size*=.45; if(black) size*=1.7; } R=facing(R,eye-p); ws=p+R*pos*size*.62; nn=R*nor; k=vec4(head?1.1:black?0.:max(.30,1.15-.75*go-.25*r3),1.,white&&black?.62:-1.,0); gl_Position=vp*vec4(ws,1); }`, fs);
+  mat3 R=turn(vec3(rnd(z),r2,r3)-.5,z*2.+(head?t*5.:old*(r1-.5)*(black?2.:9.))); if(white){ if(!black&&!head) size*=.45; if(black) size*=1.3; } R=facing(R,eye-p); ws=p+R*pos*size*.62; nn=R*nor; k=vec4(head?1.1:black?0.:max(.30,1.15-.75*go-.25*r3),1.,white&&black?.62:-1.,0); gl_Position=vp*vec4(ws,1); }`, fs);
       this.chip = both(HEAD + flat + 'uniform float fire; ' + out + ROLL + WAY + `void main(){ float now=t-a.w; if(now<0.||now>b.w||c.x<=0.) ${gone} float left=1.-now/b.w; mat3 R=turn(vec3(c.y,fract(c.y*7.),fract(c.y*13.))-.5,now*9.*(c.y+.4)); ws=at(now)+R*pos*c.x*2.4*fire*left; nn=R*nor; k=vec4(.45+.65*left,1.,-1,0); gl_Position=vp*vec4(ws,1); }`, fs);
       // A column of smoke: billows are born at the foot one after another, swell while they rise and lean with the wind. A cube sits on the skin of its billow.
       this.column = both(HEAD + flat + 'layout(location=2) in vec4 a; layout(location=3) in vec4 b; uniform mat4 vp; uniform vec3 eye,sun; uniform highp sampler3D grain; uniform float many,smoke,tall,wind,flash; uniform vec4 lamp[8]; uniform float lampK[8]; ' + out + ROLL + `void main(){
@@ -67,7 +67,7 @@ float rnd(float n){ return fract(sin(n*12.9898)*43758.5453); } mat3 turn(vec3 a,
   // The skin: a ball with smaller balls on it, turning over outward as it rises.
   float cy=r1*2.-1.,q=r2*6.2832,s=sqrt(1.-cy*cy); vec3 d=vec3(cos(q)*s,cy,sin(q)*s),e=d*1.05+h2*9.; float turnBy=.28*T; e.y-=turnBy*.35; float big=texture(grain,e*.115+h1).r,fine=texture(grain,e*.31+h3).r,bump=smoothstep(.22,.78,big)*.62+smoothstep(.2,.8,fine)*.38;
   vec3 p=m+d*R0*(.66+.62*bump)*(r3>.72?.70:1.-.05*r3)*vec3(1.,low?.55:.92,1.); p+=a.xyz; p.y=max(p.y,a.y+.1);
-  float fade=smoothstep(0.,.5,T)*(1.-smoothstep(.62,1.,go+.22*(r3-.5))); float size=.150*smoke*many*pow(W/5.,.4)*(.85+.3*r3)*fade; if(size<.01) ${gone}
+  float fade=smoothstep(0.,.5,T)*(1.-smoothstep(.62,1.,go+.22*(r3-.5))); float size=.150*smoke*many*pow(W/5.,.4)*clamp(length(eye-p)/65.,.72,1.)*(.85+.3*r3)*fade; if(size<.01) ${gone}
   mat3 R=facing(turn(vec3(r1,r2,r3)-.5,r3*6.+T*(r1-.5)*.5),eye-p); ws=p+R*pos*size; vec3 cube=R*nor; nn=normalize(mix(d,cube,.24));
   float under=smoothstep(-.75,.75,d.y*.8+d.x*.35+.1),crease=smoothstep(.10,.72,bump); float open=mix(.05,1.30,under*.62+crease*.38)*(low?.95:1.); float glow=0.; for(int i=0;i<4;i++){ if(lampK[i]<=0.) continue; vec3 l=lamp[i].xyz-p; float x=dot(l,l)+lamp[i].w; glow+=lampK[i]*max(0.,.25+.75*dot(d,normalize(l)))/x; }
   float pale=low?mix(.34,.60,b.w):b.w>.5?mix(.50,.62,go):mix(.034,.15,go*go+.35*h3*go); k=vec4(0,open*mix(.62,1.,crease),pale*(.90+.2*r2),min(.5,glow*flash*(.010+.045*pale))); gl_Position=vp*vec4(ws,1); }`, fs);
@@ -133,8 +133,10 @@ float rnd(float n){ return fract(sin(n*12.9898)*43758.5453); } mat3 turn(vec3 a,
     }
     /// Smoke gathers: a strike feeds the column that already stands there, or starts one.
     feed(p, t, wide) {
-      const near = f => hypot(f.p[0] - p[0], f.p[2] - p[2]); let best = null; for (const f of this.plumes) if (t < f.stop + 1.5 && (!best || near(f) < near(best))) best = f;
-      if (best && (near(best) < 15 || this.plumes.length >= PLUMES)) { if (near(best) < 30) { best.stop = max(best.stop, t + 2.2); best.full = min(7.5, best.full + wide * .012); } return; } if (this.plumes.length >= PLUMES) return;
+      const near = f => hypot(f.p[0] - p[0], f.p[2] - p[2]); let best = null; for (const f of this.plumes) if (t < f.stop + 1.5 && !f.off && (!best || near(f) < near(best))) best = f;
+      if (best && near(best) < 16) { best.stop = max(best.stop, t + 2.2); best.full = min(7.5, best.full + wide * .012); return; }
+      // Always room for a new one: the one that was fed longest ago draws in, and if there is no time for that, it goes.
+      const old = this.plumes.filter(f => !f.off).sort((a, b) => a.stop - b.stop); if (old.length > PLUMES - 5) old[0].off = true; if (this.plumes.length >= PLUMES) this.plumes.splice(this.plumes.indexOf(this.plumes.find(f => f.off) || old[0]), 1);
       const r = this.rnd; this.plumes.push({ p: [p[0], high(p[0], p[2]), p[2]], t, stop: t + 2.2, full: 3.6 + wide * .10 + r() * 1.6, wide: 2.5, seed: r() * 50, pale: r() < this.set.pale ? 1 : 0 });
     }
     /// A warhead strikes: a fireball or a burst of earth, and sparks thrown far.
@@ -163,7 +165,7 @@ float rnd(float n){ return fract(sin(n*12.9898)*43758.5453); } mat3 turn(vec3 a,
       for (const f of this.fireAt) { const age = t - f.t, e = cut(0, 1.2, age) * (1 - cut(f.on * .45, f.on, age)), w = f.wide * (.35 + .65 * e); if (age < 0 || n >= BOOMS) continue; F.set([...f.p, w, min(1, e * 2), 2, 0, 0, age, f.seed, 0, 0], n++ * 12); lamp(e * (.85 + .15 * sin(t * 13 + f.seed) * sin(t * 7.3 + f.seed * 2)) * w * w * S.flash * .55, f.p, w * .35, w * w * .25); }
       this.stage.send(this.fires, n); lamps.sort((p, q) => q[0] - p[0]); this.lampK.fill(0); lamps.slice(0, LAMPS).forEach((l, i) => { this.lampAt.set(l.slice(1), i * 4); this.lampK[i] = l[0] * 1.5; });
       n = 0; for (const s of this.shells.slice(0, 24)) { const p = this.way(D, s.row, t - s.from), d = V.unit(V.sub(this.way(D, s.row, t - s.from + .02), p)), [A, B] = side(d); this.dart.data.set([...V.add(p, d, .55), 1, ...A, 1, ...B, 1], n++ * 12); } this.stage.send(this.dart, n);
-      for (const f of this.plumes) f.wide += (f.full * S.size / .75 - f.wide) * (1 - exp(-dt * .8)); this.plumes = this.plumes.filter(f => t < f.stop + TURN); this.plumes.forEach((f, i) => this.smoke.data.set([...f.p, f.wide, t - f.t, f.stop - f.t, f.seed, f.pale], i * 8)); this.stage.send(this.smoke, this.plumes.length);
+      for (const f of this.plumes) f.wide += ((f.off ? 0 : f.full * S.size / .75) - f.wide) * (1 - exp(-dt * (f.off ? 2 : .8))); this.plumes = this.plumes.filter(f => t < f.stop + TURN && !(f.off && f.wide < .15)); this.plumes.forEach((f, i) => this.smoke.data.set([...f.p, f.wide, t - f.t, f.stop - f.t, f.seed, f.pale], i * 8)); this.stage.send(this.smoke, this.plumes.length);
       n = 0; for (let o = 0; o < DROPS * 16; o += 16) if (D[o + 8] && t > D[o + 3] && t < D[o + 3] + D[o + 7] + LAST) this.tails.data.set(D.subarray(o, o + 16), n++ * 16); this.stage.send(this.tails, n);
       if (this.dirty) { this.dirty = false; this.stage.send(this.bits, SPARKS); }
     }
