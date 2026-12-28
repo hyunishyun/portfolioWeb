@@ -100,7 +100,7 @@ void main(){
     }
     /// One frame: the shadow once, then every view. 'views' = [{ vp, eye, x, y, w, h }].
     frame(scene, views, target, clear) {
-      const gl = this.gl, S = scene.sun; if (S) this.aim(S.dir, S.at, S.r);
+      const gl = this.gl, S = scene.sun; this.target = target || null; if (S) this.aim(S.dir, S.at, S.r);
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFB); gl.viewport(0, 0, this.size, this.size); gl.clear(gl.DEPTH_BUFFER_BIT);
       if (S) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); scene.draw(this, { vp: this.sunVP, eye: V.add(S.at, this.sun, S.r * 3), shadow: true }); gl.disable(gl.POLYGON_OFFSET_FILL); }

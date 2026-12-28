@@ -171,6 +171,8 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float s=s
 
   // ---------- 4. Explosion ----------
   const CUBES = 9000;
+  const SKIN = `// What a cube is like at a heat: fresh fire is yellow, then orange, red, burnt brown, and in the end grey as coal.
+vec3 skin(float t){ vec3 c=mix(vec3(.022,.024,.027),vec3(.050,.028,.020),smoothstep(.02,.16,t)); c=mix(c,vec3(.17,.050,.018),smoothstep(.14,.36,t)); c=mix(c,vec3(.60,.050,.008),smoothstep(.34,.54,t)); c=mix(c,vec3(.98,.17,.008),smoothstep(.54,.80,t)); return mix(c,vec3(1.,.50,.02),smoothstep(.84,1.02,t)); }`;
   class Blast extends Scene {
     constructor(st, list, box) {
       super(st, list || [['force', 'Force', 'How hard it goes off', .3, 2.5, .05, 1], ['amount', 'Cubes', 'In one explosion', 500, 7000, 100, 4300], ['size', 'Cube size', '', .5, 2, .05, 1], ['cool', 'Cooling', 'How soon fire turns to smoke', .2, 3, .05, 1], ['life', 'Smoke lasts', 'Seconds', 1.5, 9, .1, 4.4], ['rough', 'Rough air', 'Small whirls that tear the cloud', 0, 3, .05, 1], ['wind', 'Wind', 'To the side', -2, 2, .05, .35], ['glow', 'Fire brightness', '', 0, 3, .05, 1]]);
@@ -179,8 +181,7 @@ void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float s=s
       this.pos = f(3); this.vel = f(3); this.axis = f(3); for (const k of ['big', 'half', 'temp', 'age', 'life', 'ang', 'rate', 'rad']) this[k] = f(1);
       this.pair(HEAD + TURN + 'layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=2) in vec4 own; layout(location=3) in vec4 rot; layout(location=4) in vec4 heat; uniform mat4 vp; out vec3 ws,nn; flat out vec4 h; out vec3 lp; void main(){ lp=pos; h=heat; nn=turn(nor,rot.xyz,rot.w); ws=own.xyz+turn(pos,rot.xyz,rot.w)*own.w; gl_Position=vp*vec4(ws,1); }',
         HEAD + LIGHT + `in vec3 ws,nn,lp; flat in vec4 h; out vec4 o; uniform float glow; uniform vec4 fire;
-// What a cube is like at a heat: fresh fire is yellow, then orange, red, burnt brown, and in the end grey as coal.
-vec3 skin(float t){ vec3 c=mix(vec3(.022,.024,.027),vec3(.050,.028,.020),smoothstep(.02,.16,t)); c=mix(c,vec3(.17,.050,.018),smoothstep(.14,.36,t)); c=mix(c,vec3(.60,.050,.008),smoothstep(.34,.54,t)); c=mix(c,vec3(.98,.17,.008),smoothstep(.54,.80,t)); return mix(c,vec3(1.,.50,.02),smoothstep(.84,1.02,t)); }
+${SKIN}
 void main(){ vec3 n=normalize(nn),V=normalize(eye-ws),r=reflect(-V,n); float t=h.x,open=h.y,s=shade(ws,n); vec3 b=skin(t);
   float up=.5+.5*n.y,front=max(dot(n,normalize(vec3(.1,.35,1.))),0.); vec3 c=b*(vec3(1.05,1.02,.98)*max(dot(n,sun),0.)*s*2.3+(vec3(.40,.41,.43)*up+.15+.30*front)*mix(.25,1.,open));
   // A bevel and the studio lamps in the polished sides.
@@ -387,7 +388,7 @@ void main(){ vec3 V=normalize(eye-ws),n=normalize(cross(dFdx(ws),dFdy(ws))); if(
     draw(st, v) { const S = this.set; st.use(v.shadow ? this.dark : this.look, v, { mid: this.mid, lobe: { v4: this.lobe }, t: this.t, spike: S.spike, count: S.count, shine: S.shine }); st.draw(this.mesh); }
   }
 
-  root.TouchParts = { Scene, Field, Cloth, Beads, Fur, Spikes, SPINE, side, settle, step01, POINTS, NODES, STRIPS, BEADS };
+  root.TouchParts = { SKIN, Scene, Field, Cloth, Beads, Fur, Spikes, SPINE, side, settle, step01, POINTS, NODES, STRIPS, BEADS };
   root.TouchScenes = [
     { key: 'flame', name: 'Flamethrower', by: 'Hajime Kutsuwada', make: s => new Flame(s), hint: 'Press and hold to fire. Move to aim.', tint: [1, .62, .03] },
     { key: 'blast', name: 'Explosion', by: 'Hajime Kutsuwada', make: s => new Blast(s), hint: 'Press anywhere to set it off. Hold to keep it burning. Sweep through the smoke to push it.', tint: [1, .35, .02] },
