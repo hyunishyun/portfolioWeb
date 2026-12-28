@@ -117,7 +117,7 @@
   $('vr').onclick = enter; navigator.xr?.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = !ok; $('novr').hidden = ok; }).catch(() => {});
 
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('say').textContent = 'The graphics stopped. Reload the page to go on.'; });
-  go(location.hash.slice(1)); requestAnimationFrame(tick);
+  go(location.hash.slice(1).replace(/^rain$/, 'rain-cubes')); requestAnimationFrame(tick); // its address before the cubes
   /// For checks: stops the clock, and draws only what is asked for.
   window.TouchLab = { halt() { halted = true; }, run(n, dt, f) { for (let i = 0; i < n; i++) { f?.(i, hands[0], hands[1]); step(dt); } }, draw, go, cam, hands, camera, get now() { return now; }, set idle(v) { idle = v; }, get session() { return session; }, get joints() { return joints.length; }, get doors() { return doors; } };
 })();
