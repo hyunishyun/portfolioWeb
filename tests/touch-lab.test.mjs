@@ -45,4 +45,9 @@ test('missile rain: each explosion is handed to the picture with its age and its
   const s = globalThis.TouchScenes.find(d => d.key === 'rain-cubes').make(stage); for (let i = 0; i < 30; i++) s.step(1 / 60, [aim, off], false); const F = s.fires.data, n = s.fires.count; assert.ok(n > 0 && s.tails.count > 0);
   for (let i = 0; i < n; i++) { assert.ok(F[i * 12 + 3] > 0); assert.ok([0, 1, 2].includes(F[i * 12 + 5])); assert.ok(F[i * 12 + 8] >= 0); } for (const v of [{ shadow: true }, { view: true }, {}]) s.draw(stage, v);
 });
+test('missile rain: strikes near each other feed one column of smoke, it outlives the fire and then goes; there are never too many', () => {
+  const s = globalThis.TouchScenes.find(d => d.key === 'rain-cubes').make(stage), quiet = n => { for (let i = 0; i < n; i++) s.step(1 / 30, [off, off], false); }; quiet(1200); assert.equal(s.plumes.length, 0); assert.equal(s.smoke.count, 0);
+  s.feed([0, 0, -60], s.t, 9); s.feed([5, 0, -62], s.t, 9); assert.equal(s.plumes.length, 1); s.feed([40, 0, -60], s.t, 9); assert.equal(s.plumes.length, 2); quiet(240); assert.equal(s.plumes.length, 2); assert.equal(s.smoke.count, 2); quiet(240); assert.equal(s.plumes.length, 0);
+  for (let i = 0; i < 200; i++) s.feed([(i * 37) % 180 - 90, 0, -30 - (i * 53) % 100], s.t, 9); quiet(1); assert.ok(s.smoke.count <= 14 && s.smoke.count > 5); assert.ok(s.smoke.data.every(Number.isFinite));
+});
 test('missile rain: holding the trigger keeps sending shells, letting go stops them', () => { const s = globalThis.TouchScenes.find(d => d.key === 'rain-cubes').make(stage); let n = 0; const was = s.shoot; s.shoot = function (...a) { n++; return was.apply(this, a); }; const go = (k, h) => { for (let i = 0; i < k; i++) s.step(1 / 60, [h, off], false); return n; }; assert.equal(go(60, { ...aim, down: false }), 0); const held = go(600, aim); assert.ok(held > 3 && held < 12, String(held)); assert.equal(go(120, { ...aim, down: false }), held); });
