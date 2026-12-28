@@ -205,6 +205,7 @@ float rad(float s){ return thick*(.22+.95*smoothstep(0.,.30,s)-.72*smoothstep(.3
   }
 
   const gun = (key, name, by, C, tint) => ({ key, name, by, gun: true, make: s => new C(s), hint: 'Press and hold to fire. Move to aim.', tint });
+  root.TouchParts.Grip = Grip;
   const all = root.TouchScenes; all[0].gun = true;
   all.splice(1, 0, gun('beadgun', 'Bead hose', 'Hajime Kutsuwada', BeadGun, [.05, .13, 1.2]), gun('beam', 'Particle beam', 'Hajime Kutsuwada', Beam, [.9, .9, .9]), gun('ribbons', 'Ribbon gun', 'Hajime Kutsuwada', Ribbons, [.02, .03, .03]), gun('whip', 'Fur whip', 'Vinicius Araújo', Whip, [1, .3, .03]), gun('lance', 'Spike lance', 'xponentialdesign', Lance, [.12, .12, .12]));
 })(window);

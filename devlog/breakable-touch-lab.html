@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Touch lab, Breakable, Hyun Ha</title>
-<meta name="description" content="Moving things to touch in the browser or in VR: six to hold and fire (cubes of flame, beads, a particle beam, ribbons, a fur whip, spikes) and the six studies they come from. Studies for Breakable, a VR combat racing game by Hyun Ha.">
+<meta name="description" content="Moving things to touch in the browser or in VR: seven to hold and fire (cubes of flame, a rain of fire, beads, a particle beam, ribbons, a fur whip, spikes) and six studies to touch. Studies for Breakable, a VR combat racing game by Hyun Ha.">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,7 +13,7 @@ button{min-height:44px;padding:0 14px;border:1px solid var(--edge);background:va
 button:hover{border-color:var(--pearl)}button:active{background:#333}button[aria-pressed=true],button.main{background:var(--pearl);border-color:var(--pearl);color:var(--void)}
 :focus-visible{outline:2px solid var(--pearl);outline-offset:3px}
 #stage{position:relative;overflow:hidden}#view{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-#say{position:absolute;left:18px;top:16px;margin:0;max-width:min(60%,420px);pointer-events:none;font-size:15px;color:var(--fog)}#stage.day #say{color:#111}
+#say{position:absolute;left:18px;top:16px;margin:0;max-width:min(60%,420px);pointer-events:none;font-size:15px;color:var(--pearl);text-shadow:0 0 6px #000}#stage.day #say{color:#111;text-shadow:none}
 #panel{background:var(--sheet);border-left:1px solid var(--hair);overflow-y:auto;overflow-x:hidden;padding:18px 20px 36px;scrollbar-color:var(--hair) var(--sheet)}
 #home{display:inline-block;margin:0 0 10px;padding:8px 0;color:var(--fog);font-size:14px}#home:hover{color:var(--pearl)}
 h1{letter-spacing:-.02em;font-size:30px;line-height:1.1;margin:0 0 16px}h2{letter-spacing:-.01em;font-size:19px;line-height:1.2;margin:0}
@@ -38,5 +38,5 @@ section{border-top:1px solid var(--hair);margin-top:20px;padding-top:16px}p{marg
 <section><div class="head"><h2>Change it</h2><button id="reset">Reset</button></div><div id="set"></div></section>
 <section><h2>Share it</h2><div class="row"><button id="copy">Copy settings</button></div><div class="row"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load">Load</button></div><p id="note" class="dim" role="status"></p></section></aside>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="../js/touch-lab/sim.js?v=8"></script><script src="../js/touch-lab/gl.js?v=8"></script><script src="../js/touch-lab/scenes.js?v=8"></script><script src="../js/touch-lab/weapons.js?v=8"></script><script src="../js/touch-lab/app.js?v=8"></script>
+<script src="../js/touch-lab/sim.js?v=9"></script><script src="../js/touch-lab/gl.js?v=9"></script><script src="../js/touch-lab/scenes.js?v=9"></script><script src="../js/touch-lab/weapons.js?v=9"></script><script src="../js/touch-lab/rain.js?v=9"></script><script src="../js/touch-lab/app.js?v=9"></script>
 </body></html>

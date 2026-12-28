@@ -24,7 +24,7 @@ test('bodies come apart and nobody is lost', () => {
 test('every file the page asks for is there', () => { const page = fs.readFileSync(new URL('../devlog/breakable-touch-lab.html', import.meta.url), 'utf8'); for (const [, f] of page.matchAll(/src="\.\.\/([^"?]+)/g)) assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f); });
 
 // ---------- what is held and fired, without a graphics card ----------
-globalThis.window = globalThis; for (const f of ['gl', 'scenes', 'weapons']) await import(`../js/touch-lab/${f}.js`);
+globalThis.window = globalThis; for (const f of ['gl', 'scenes', 'weapons', 'rain']) await import(`../js/touch-lab/${f}.js`);
 const gl = new Proxy({}, { get: () => () => ({}) }), stage = { gl, program: () => ({ at: {} }), mesh: () => ({}), many: (m, wide, n) => Object.assign(m, { data: new Float32Array(n * wide * 4), count: 0 }), send(m, n) { m.count = n; }, set() {} };
 const aim = { on: true, down: true, real: true, from: [0, 1, 1.2], dir: [0, 0, -1], home: [0, 0, -1], p: [0, 1, 1.2], v: [0, 0, 0] }, off = { ...aim, on: false, down: false };
 const shoot = (key, n = 90, hand = aim) => { const s = globalThis.TouchScenes.find(d => d.key === key).make(stage); s.reset(); for (let i = 0; i < n; i++) s.step(1 / 60, [hand, off], false); return s; };
@@ -33,3 +33,11 @@ test('ribbons leave the barrel at their full length and no longer', () => { cons
 test('the whip reaches out while the trigger is held, and comes back', () => { const s = shoot('whip'), tip = () => 1.2 - s.tails[0].at[16][2]; assert.ok(tip() > 1.4, String(tip())); for (let i = 0; i < 90; i++) s.step(1 / 60, [{ ...aim, down: false }, off], false); assert.ok(tip() < .4, String(tip())); });
 test('spikes grow along the line, run on along the floor, and are gone afterwards', () => { const s = shoot('lance', 60, { ...aim, dir: [0, -.6, -.8] }); assert.ok(s.thorn.count > 200); let low = 0; for (let i = 0; i < s.thorn.count; i++) if (s.thorn.data[i * 8 + 1] < .03) low++; assert.ok(low > 40, String(low)); for (let i = 0; i < 240; i++) s.step(1 / 60, [{ ...aim, down: false }, off], false); assert.equal(s.thorn.count, 0); });
 test('nothing comes out before the trigger is pulled', () => { for (const [k, n] of [['beadgun', s => s.age.filter(a => a >= 0).length], ['ribbons', s => s.age.filter(a => a >= 0).length], ['lance', s => s.thorn.count], ['flame', s => s.half.filter(h => h > 0).length]]) assert.equal(n(shoot(k, 30, { ...aim, down: false })), 0, k); });
+
+test('fire rain: a shell goes to where it is aimed, and its drops land on the ground and light the air', () => {
+  const s = globalThis.TouchScenes.find(d => d.key === 'rain').make(stage); s.shells = []; s.flares = []; s.due = []; s.lines.data.fill(0); s.lit.fill(0); s.next = 0;
+  const to = [2, 5.6, -7]; s.shoot([.4, 1.2, 1], to); const d = s.lines.data, end = s.way(d.subarray(0, 3), d.subarray(4, 7), d[11], d[7]); for (let c = 0; c < 3; c++) assert.ok(Math.abs(end[c] - to[c]) < .01, String(end));
+  for (let i = 0; i < 90; i++) s.step(1 / 60, [], false); assert.equal(s.shells.length, 0); assert.ok(s.due.length > 60, String(s.due.length)); for (const f of s.due) assert.ok(f.p[1] > -.03 && f.p[1] < .6, String(f.p));
+  for (let i = 0; i < 300; i++) s.step(1 / 60, [], false); assert.ok(s.flares.length > 20); let sum = 0; for (const x of s.lit) { assert.ok(Number.isFinite(x) && x >= 0); sum += x; } assert.ok(sum > 0);
+});
+test('fire rain: holding the trigger keeps sending shells, letting go stops them', () => { const s = globalThis.TouchScenes.find(d => d.key === 'rain').make(stage); let n = 0; const was = s.shoot; s.shoot = function (...a) { n++; return was.apply(this, a); }; const go = (k, h) => { for (let i = 0; i < k; i++) s.step(1 / 60, [h, off], false); return n; }; assert.equal(go(60, { ...aim, down: false }), 0); const held = go(600, aim); assert.ok(held > 6 && held < 20, String(held)); assert.equal(go(120, { ...aim, down: false }), held); for (const x of s.fog) assert.ok(x <= 1.6 && x >= 0); });
