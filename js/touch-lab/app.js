@@ -33,7 +33,7 @@
   function camera() {
     const w = cv.width, h = cv.height, asp = w / h, fov = .72, far = now.away * cam.far * max(1, .82 / asp), f = now.focus, c = Math.cos(cam.tilt), eye = [f[0] + Math.sin(cam.yaw) * c * far, max(.08, f[1] + Math.sin(cam.tilt) * far), f[2] + Math.cos(cam.yaw) * c * far];
     const lim = now.room.half.map(x => x * .97); if (now.room.kind) { eye[0] = max(-lim[0], min(lim[0], eye[0])); eye[2] = max(-lim[2], min(lim[2], eye[2])); eye[1] = min(eye[1], lim[1] * 2); }
-    const view = M.look(eye, f); return { eye, view, fov, asp, vp: M.mul(M.persp(fov, asp, .04, 40), view), x: 0, y: 0, w, h };
+    const view = M.look(eye, f); return { eye, view, fov, asp, vp: M.mul(M.persp(fov, asp, .04, now.far || 40), view), x: 0, y: 0, w, h };
   }
   /// Where a finger on the screen is in the room: on the thing if it is over it, else on the floor or level with the thing.
   function reach(x, y) {
