@@ -79,7 +79,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 </style></head><body>
 <main id="stage"><canvas id="view" aria-label="A green toy soldier in 3D. Click it to shoot that spot. Drag to look around, scroll to move closer."></canvas><p id="say">Loading the soldier</p>
 <button id="wide" data-i="menu" aria-pressed="false">Panel</button>
-<div id="deck"><div class="row"><div class="sw" id="tool" role="group" aria-label="What hits it"><button data-v="gun" aria-pressed="true">Gun</button><button data-v="sword" aria-pressed="false">Sword</button><button data-v="charge" aria-pressed="false">Charge</button><button data-v="ram" aria-pressed="false">Ride over</button></div><div><button id="fresh" data-i="add" aria-label="A new soldier">New</button><button id="again" data-i="refresh" aria-label="Play your hits again on a new soldier">Replay</button><button id="play" data-i="toggle_off toggle_on_on" aria-pressed="true">Play</button><button id="shot" data-i="check_circle" aria-label="Hit a random spot">Hit</button><button id="smash" data-i="cancel" aria-label="Break the whole soldier">Break</button></div>
+<div id="deck"><div class="row"><div class="sw" id="tool" role="group" aria-label="What hits it"><button data-v="gun" aria-pressed="true">Gun</button><button data-v="sword" aria-pressed="false">Sword</button><button data-v="ram" aria-pressed="false">Ride over</button></div><div><button id="fresh" data-i="add" aria-label="A new soldier">New</button><button id="again" data-i="refresh" aria-label="Play your hits again on a new soldier">Replay</button><button id="play" data-i="toggle_off toggle_on_on" aria-pressed="true">Play</button><button id="shot" data-i="check_circle" aria-label="Hit a random spot">Hit</button><button id="smash" data-i="cancel" aria-label="Break the whole soldier">Break</button><button id="sound" data-i="toggle_off toggle_on_on" aria-pressed="true" aria-label="Sound of the sword" hidden>Sound</button></div>
 <div class="sw" id="speed" role="group" aria-label="Speed"><button data-v="1" aria-pressed="true">1×</button><button data-v=".5" aria-pressed="false">½×</button><button data-v=".25" aria-pressed="false">¼×</button><button data-v=".1" aria-pressed="false">0.1×</button></div>
 <div class="sw" id="ground" role="group" aria-label="Background"><button data-v="dark" aria-pressed="false">Dark</button><button data-v="night" aria-pressed="true">Night</button><button data-v="dusk" aria-pressed="false">Tunnel</button><button data-v="white" aria-pressed="false">White</button></div>
 <div><button id="auto" data-i="check_box_outline_blank check_box_on" aria-pressed="true" aria-label="Play your hits again after each change">Auto</button><button id="front" data-i="home">Front</button></div></div></div></main>
@@ -101,7 +101,7 @@ h2{letter-spacing:-.01em;font:700 19px/1.2 Helvetica,"Helvetica Neue",Arial,sans
 <div class="in"><input id="paste" placeholder="Paste settings here" aria-label="Settings to load"><button id="load" class="main" data-i="login" aria-label="Load the pasted settings">Load</button></div><p id="note" role="status"></p></section>
 <p id="credit">Icons: Material Symbols by Google, Apache 2.0. Button shapes adapted from <a href="https://www.figma.com/design/ePowOgk20mrdpsi4bPF3zB">Sci-fi UI Kit (Free)</a> by Duaa Almahyani, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
 <noscript><p>This page needs JavaScript.</p></noscript>
-<script src="../js/toy-lab/toy.js?v=6"></script><script src="../js/toy-lab/blade.js?v=6"></script><script src="../js/toy-lab/stage.js?v=6"></script><script src="../js/burst-lab/icons.js?v=2"></script>
+<script src="../js/toy-lab/toy.js?v=7"></script><script src="../js/toy-lab/blade.js?v=7"></script><script src="../js/toy-lab/hum.js?v=7"></script><script src="../js/toy-lab/stage.js?v=7"></script><script src="../js/burst-lab/icons.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'toy-lab-2', OLD = 'toy-lab-1', { POSES, defaults, Toy, Solid, norm, STYLES, styled, styleOf } = ToyLab, FILES = '../media/breakable/toy-lab/';
@@ -118,11 +118,11 @@ const TABS = {
   body: ['Body', [['bite', 'Bite size', 'How much a hit takes out, in centimetres', 3, 40, 1, 100], ['crumble', 'Crumbling edge', 'How much comes loose round the hole, one after the other', 0, 3, .05], ['hold', 'Falls apart', 'When less than this much is left standing, in percent', 0, 95, 1, 100], ['inner', 'Light inside', 'What you see where it is open', 0, 2, .05], ['shock', 'Shock wave', 'How hard a hit shakes all the points', 0, 5, .05], ['spread', 'Wave speed', 'Metres a second', .5, 20, .5], ['stiff', 'Stiffness', 'Low: soft like jelly', .05, 3, .05], ['wobble', 'Wobble', 'High: it swings for a long time', 0, 1, .01], ['breathe', 'Breathing', 'The points are never quite still', 0, 5, .05]]],
   whole: ['Break', [['hits', 'Hits', 'The hit that breaks the whole soldier', 1, 12, 1], ['crack', 'Crack speed', 'How fast it runs through the soldier, metres a second', 1, 60, 1], ['blow', 'Blow', 'How hard the points are pushed', 0, 30, .5], ['open', 'Outwards', '', 0, 6, .1], ['sort', 'Sorting', 'The light points shoot out in lines to one side', 0, 30, .5], ['ram', 'Ride over', 'How fast a vehicle throws the points, metres a second', 0, 40, 1], ['again', 'Next soldier', 'Seconds until a new one stands there', .5, 10, .5]]]
 };
-const SWORD = [['blade', 'Brightness', '', 0, 3, .05], ['haze', 'Haze', 'How much the air shines round the blade', 0, 3, .05], ['threads', 'Fibres', 'Threads of light in the blade and behind it', 0, 40, 1], ['fray', 'Fraying', 'How far the fibres stand off from the blade', 0, 5, .1], ['trail', 'Trail', 'How long its way stays in the air, in seconds', 0, 1.5, .02], ['cut', 'Width of the cut', 'In millimetres', 45, 200, 1, 1000], ['fling', 'Sparks', 'How fast the points fly from the cut, metres a second', 0, 15, .5], ['slide', 'Piece holds', 'Seconds until a cut off piece goes to points', 0, 4, .05], ['dark', 'Light in the dark', 'In percent: how much of the soldier shows without the sword', 0, 100, 1, 100], ['goo', 'Liquid', 'How many arms of black liquid the charge throws out', 0, 60, 1], ['charge', 'Charge time', 'Seconds until it is full', .5, 5, .1], ['gain', 'Charged cut', 'How much wider and wilder a full charge cuts', 0, 8, .1]];
-const EDGES = { Violet: null, Blue: [.02, .22, .9], Ice: [.12, .55, .8], Green: [.05, .8, .16], Gold: [.85, .36, .05], Red: [.85, .05, .04], Pink: [.8, .07, .42], White: [.5, .52, .6] };
+const SWORD = [['blade', 'Brightness', '', .2, 3, .05], ['thick', 'Thickness', 'Of the blade, in millimetres', 10, 80, 1, 1000], ['long', 'Length', 'Of the blade, in metres', .5, 1.6, .05], ['smear', 'Afterimage', 'How long a swing stays in the air, in seconds', 0, .6, .01], ['air', 'Haze', 'How much the air shines round the blade', 0, 2, .05], ['burn', 'Cooling', 'Seconds until the cut stops glowing', .2, 6, .1], ['sparks', 'Sparks', '', 0, 30, 1], ['cut', 'Width of the cut', 'In millimetres', 45, 200, 1, 1000], ['slide', 'Piece holds', 'Seconds until a cut off piece goes to points', 0, 4, .05], ['night', 'Light in the dark', 'In percent: how much of the soldier shows without the sword', 0, 100, 1, 100]];
+const EDGES = { Blue: null, Green: [.03, .85, .08], Red: [.95, .025, .02], Violet: [.4, .04, .95], Gold: [.95, .42, .03], White: [.42, .5, .62] };
 /// What only one of the two kinds of soldier has.
 const SHELL = ['points', 'melt', 'rim', 'hits'], FULL = ['grain', 'touch', ...TABS.body[1].map(s => s[0])], fits = k => !(look.full ? SHELL : FULL).includes(k), tabs = () => Object.entries(TABS).filter(([, t]) => t[1].some(s => fits(s[0])));
-const COLOURS = [['deep', 'Dark points'], ['mid', 'Middle'], ['high', 'Light points'], ['warm', 'Hot edge'], ['inside', 'Inside'], ['paint', 'Plastic']], EDGE = [['edge', 'Your own']], ALL = [...SWORD, ...MAIN, ...TONES, ...Object.values(TABS).flatMap(t => t[1])];
+const COLOURS = [['deep', 'Dark points'], ['mid', 'Middle'], ['high', 'Light points'], ['warm', 'Hot edge'], ['inside', 'Inside'], ['paint', 'Plastic']], EDGE = [['beam', 'Your own']], ALL = [...SWORD, ...MAIN, ...TONES, ...Object.values(TABS).flatMap(t => t[1])];
 const LIN = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, SRGB = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
 const hex = c => '#' + ['r', 'g', 'b'].map(k => Math.round(SRGB(Math.min(1, Math.max(0, c[k]))) * 255).toString(16).padStart(2, '0')).join('');
 const from = h => ({ r: LIN(parseInt(h.slice(1, 3), 16) / 255), g: LIN(parseInt(h.slice(3, 5), 16) / 255), b: LIN(parseInt(h.slice(5, 7), 16) / 255) });
@@ -166,13 +166,15 @@ function choose(id, v) {
   $('stage').classList.toggle('day', choice.ground === 'white'); wake();
 }
 for (const id of ['speed', 'ground']) $(id).onclick = e => { const v = e.target.dataset.v; if (!v) return; choose(id, v); if (v === 'white' && armed()) take('gun'); };
-const armed = () => choice.tool === 'sword' || choice.tool === 'charge';
+const armed = () => choice.tool === 'sword';
 /// The sword needs a soldier made of points, and the dark.
 function take(tool, quiet) {
-  if (tool === choice.tool) return; const was = choice.tool; choose('tool', tool); $('sword').hidden = !armed(); cv.classList.toggle('sword', tool === 'sword'); $('say').textContent = HINT[tool]; blade.drop();
-  if (armed()) { choose('ground', 'dark'); if (!look.full) { mark('tool' + Date.now()); look.full = 1; } } else if (['sword', 'charge'].includes(was) && choice.ground === 'dark') choose('ground', 'night');
+  if (tool === choice.tool) return; const was = choice.tool; choose('tool', tool); $('sword').hidden = $('sound').hidden = !armed(); cv.classList.toggle('sword', tool === 'sword'); $('say').textContent = HINT[tool]; blade.drop();
+  if (armed()) { choose('ground', 'dark'); if (!look.full) { mark('tool' + Date.now()); look.full = 1; } } else if (was === 'sword' && choice.ground === 'dark') choose('ground', 'night');
   if (quiet) return; keep(); buttons(); panel(); shots = []; fresh(); if (armed()) setTimeout(() => { if (choice.tool === tool && !shots.length) randomHit(); }, 500);
 }
+$('sound').onclick = () => { hum.on = !hum.on; $('sound').setAttribute('aria-pressed', hum.on); hum.wake(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hum.hush(); });
 $('tool').onclick = e => { const v = e.target.dataset.v; if (v) take(v); };
 $('wide').onclick = () => { const on = document.body.classList.toggle('wide'); turn($('wide'), on); wake(); };
 
@@ -203,7 +205,7 @@ function panel() {
   $('colour').innerHTML = `<div class="head"><h2>Colours</h2><button class="i" data-part="colour">${face('refresh', 'Reset')}</button></div><div class="swatches" role="group" aria-label="Ready colours for the points">${Object.keys(THEMES).map(k => { const t = themed(k); return `<button data-theme="${k}"><i style="background:linear-gradient(90deg,${hex(t.deep)},${hex(t.mid)} 45%,${hex(t.high)})"></i>${k}</button>`; }).join('')}</div>
     <p class="sub">Soldier</p><div class="swatches" role="group" aria-label="Colour of the soldier">${Object.entries(PLASTIC).map(([k, h]) => `<button data-paint="${k}"><i style="background:${h || hex(d.paint)}"></i>${k}</button>`).join('')}</div>
     <p class="sub">Your own</p><div class="c">${COLOURS.filter(([k]) => k !== (look.full ? 'paint' : 'inside') || (look.full && look.own > 0)).map(([k, n]) => `<label>${n}<input type="color" id="c-${k}" data-c="${k}" value="${hex(look[k])}"></label>`).join('')}</div>${sliders(TONES)}`;
-  $('sword').innerHTML = `<div class="head"><h2>Sword of light</h2><button class="i" data-part="sword">${face('refresh', 'Reset')}</button></div><div class="swatches" role="group" aria-label="Colour of the sword">${Object.entries(EDGES).map(([k, c]) => { const e = c ? { r: c[0], g: c[1], b: c[2] } : d.edge, at = l => hex({ r: 1 - Math.exp(-e.r * l), g: 1 - Math.exp(-e.g * l), b: 1 - Math.exp(-e.b * l) }); return `<button data-edge="${k}"><i style="background:linear-gradient(90deg,${at(.05)},${at(1)} 45%,${at(4)} 75%,${at(40)})"></i>${k}</button>`; }).join('')}</div><div class="c"><label>Your own<input type="color" id="c-edge" data-c="edge" value="${hex(look.edge)}"></label></div>${sliders(SWORD)}`;
+  $('sword').innerHTML = `<div class="head"><h2>Sword of light</h2><button class="i" data-part="sword">${face('refresh', 'Reset')}</button></div><div class="swatches" role="group" aria-label="Colour of the sword">${Object.entries(EDGES).map(([k, c]) => { const e = c ? { r: c[0], g: c[1], b: c[2] } : d.beam, at = l => hex({ r: 1 - Math.exp(-e.r * l), g: 1 - Math.exp(-e.g * l), b: 1 - Math.exp(-e.b * l) }); return `<button data-edge="${k}"><i style="background:linear-gradient(90deg,${at(.05)},${at(1)} 45%,${at(4)} 75%,${at(40)})"></i>${k}</button>`; }).join('')}</div><div class="c"><label>Your own<input type="color" id="c-beam" data-c="beam" value="${hex(look.beam)}"></label></div>${sliders(SWORD)}`;
   $('body').innerHTML = `<div class="head"><h2>${name}</h2><button class="i" data-part="tab">${face('refresh', 'Reset')}</button></div>${sliders(list)}`;
 }
 function lookList() {
@@ -237,7 +239,7 @@ $('panel').addEventListener('click', e => {
   if (hit.dataset.u) { n[hit.dataset.u] = b[hit.dataset.u]; swap(n, 'one'); }
   if (d.theme) swap({ ...n, ...themed(d.theme), hue: 0, own: 0, vary: 0, colour: 1 }, 'theme');
   if (d.paint) swap({ ...n, paint: PLASTIC[d.paint] ? from(PLASTIC[d.paint]) : b.paint, own: look.full ? 1 : look.own }, 'paint');
-  if (d.edge) { const c = EDGES[d.edge]; swap({ ...n, edge: c ? { r: c[0], g: c[1], b: c[2] } : b.edge }, 'edge'); }
+  if (d.edge) { const c = EDGES[d.edge]; swap({ ...n, beam: c ? { r: c[0], g: c[1], b: c[2] } : b.beam }, 'edge'); }
   if (d.part) { (d.part === 'sword' ? [...SWORD, ...EDGE] : d.part === 'main' ? MAIN : d.part === 'colour' ? [...TONES, ...COLOURS] : TABS[tab][1]).forEach(([k]) => n[k] = b[k]); swap(n, 'part'); }
 });
 $('undo').onclick = () => { if (past.length) { coming.push(copy(look)); look = past.pop(); lastKey = ''; changed(true); } };
@@ -261,11 +263,11 @@ $('copy').onclick = async () => { const t = JSON.stringify(look, null, 2); try {
 $('load').onclick = () => { try { const x = JSON.parse($('paste').value); if (!x || typeof x !== 'object' || Array.isArray(x)) throw 0; swap(x, 'paste'); $('paste').value = ''; say('Settings loaded.'); } catch { say('That is not a set of settings. Paste the whole text from Copy settings.'); } };
 
 // ---------- the soldier ----------
-const GROUND = { dark: [.0011, .0006, .0036], night: [.0012, .0008, .0011], dusk: [.075, .012, .11], white: [.80, .81, .83] }, HINT = matchMedia('(pointer: coarse)').matches ? { gun: 'Tap the soldier. Drag to look around, pinch to move closer', sword: 'Swipe through the soldier. Two fingers look around', charge: 'Hold to charge, let go to cut. Two fingers look around', ram: 'Tap to ride the soldier down. Drag to look around' } : { gun: 'Click the soldier. Drag to look around, scroll to move closer', sword: 'Drag through the soldier to cut. Right button looks around', charge: 'Hold to charge, let go to cut. Right button looks around', ram: 'Click to ride the soldier down. Drag to look around' };
+const GROUND = { dark: [.0011, .0006, .0036], night: [.0012, .0008, .0011], dusk: [.075, .012, .11], white: [.80, .81, .83] }, HINT = matchMedia('(pointer: coarse)').matches ? { gun: 'Tap the soldier. Drag to look around, pinch to move closer', sword: 'Swipe through the soldier. Two fingers look around', ram: 'Tap to ride the soldier down. Drag to look around' } : { gun: 'Click the soldier. Drag to look around, scroll to move closer', sword: 'Drag through the soldier to cut. Right button looks around', ram: 'Click to ride the soldier down. Drag to look around' };
 const shapes = {}, set = () => original ? { ...defaults(), full: look.full } : look;
 // shots: the hits on this soldier and when, to play them again; queue: those still to come in a replay.
-let stage, toy, shots = [], queue = [], clock = 0, gone = 0, view, was = 0, awake = 0, wind = null, over = null, demo = true, swings = [], line = null, spent = 0, passed = 0;
-const blade = ToyBlade.Blade();
+let stage, toy, shots = [], queue = [], clock = 0, gone = 0, view, was = 0, awake = 0, wind = null, over = null, demo = true, swings = [], line = null, spent = 0, cried = -1;
+const blade = ToyBlade.Blade(), hum = ToyHum(), HELD = .42;
 const wake = () => { awake = performance.now() + 600; };
 const FRONT = () => ({ yaw: Math.PI - .35, pitch: .08, far: 4.3, at: [pose === 'warrior' ? 0 : .02, 1.08, .1] });
 view = FRONT();
@@ -293,17 +295,18 @@ function strike(at, way, all, ram) {
 /// Whatever starts a new row of hits forgets the old one.
 function start() { if (queue.length || (!toy.holes.length && shots.length)) { queue = []; shots = []; } if (!shots.length) clock = 0; }
 // ---------- the sword ----------
-/// Where the blade is when it points at a spot of the picture: its tip just past that spot, the hand towards the lower right.
+/// How the sword is held when it points at a spot of the picture: as in one's own hand, from below on the right into the depth, its light
+/// through that spot. It leans the way it is swung.
 function held(u, v) {
-  const c = stage.camera(view), near = view.far - .4, on = (a, b, far) => { const w = c.ray(a, b), t = far / (w[0] * c.z[0] + w[1] * c.z[1] + w[2] * c.z[2]); return c.eye.map((e, i) => e + w[i] * t); };
-  const at = on(u, v, near), pivot = on(.55, -1.25, near * .8), to = norm(pivot.map((p, i) => p - at[i]));
-  return { eye: c.eye, ray: c.ray(u, v), tip: at.map((p, i) => p - to[i] * .1), hand: at.map((p, i) => p + to[i] * (blade.LONG - .1)) };
+  const c = stage.camera(view), near = view.far - .12, w = c.ray(u, v), t = near / (w[0] * c.z[0] + w[1] * c.z[1] + w[2] * c.z[2]), at = c.eye.map((e, i) => e + w[i] * t), long = set().long;
+  const to = norm(at.map((_, i) => c.x[i] * (-.42 + u * .95) + c.y[i] * (.62 + v * .75) + c.z[i] * .62));
+  return { eye: c.eye, ray: w, to, at: at.map((p, i) => p - to[i] * long * (1 - HELD * .5)) };
 }
 /// The blade goes on to a spot; it cuts whatever is on the way.
-function draw(u, v, cuts, power = 0) {
+function draw(u, v, cuts) {
   const n = line ? Math.min(8, Math.ceil(Math.hypot(u - line[0], v - line[1]) / .06)) : 1, from = line || [u, v];
   for (let i = 1; i <= n; i++) {
-    const p = held(from[0] + (u - from[0]) * i / n, from[1] + (v - from[1]) * i / n), s = { t: clock, tip: p.tip, hand: p.hand, power };
+    const p = held(from[0] + (u - from[0]) * i / n, from[1] + (v - from[1]) * i / n), s = { t: clock, at: p.at, to: p.to, hold: true };
     if (cuts && line) s.cut = [p.eye, i === 1 ? held(...from).ray : held(from[0] + (u - from[0]) * (i - 1) / n, from[1] + (v - from[1]) * (i - 1) / n).ray, p.ray];
     if (cuts) shots.push(s); land(s);
   }
@@ -311,18 +314,12 @@ function draw(u, v, cuts, power = 0) {
 }
 function sheathe(cuts) { line = null; const s = { t: clock, drop: true }; if (cuts) shots.push(s); land(s); }
 /// A stroke by itself: from one spot of the picture to another, a little curved, in .22 s.
-function swing(a, b) { if (!toy || toy.whole) return; start(); stroke(a, b, 0); }
-function stroke(a, b, power) { line = null; const n = 14, bend = .1; for (let i = 0; i <= n; i++) { const t = i / n, s = t * t * (3 - 2 * t), o = Math.sin(Math.PI * t) * bend; swings.push({ power, t: clock + .02 + t * .22, at: [a[0] + (b[0] - a[0]) * s - (b[1] - a[1]) * o, a[1] + (b[1] - a[1]) * s + (b[0] - a[0]) * o] }); } swings.push({ t: clock + .3, drop: true }); wake(); }
-/// The charge: the blade is held up on the right while the liquid climbs up it; let go, it cuts through the spot one points at.
-function load() { if (!toy || toy.whole) return; start(); swings = []; line = null; const p = held(.4, .4), s = { t: clock, load: [p.tip, p.hand, stage.camera(view).x] }; shots.push(s); land(s); }
-function release(u, v) { if (!blade.loading) return; const s = { t: clock, release: true }, power = blade.full; shots.push(s); land(s); u = Math.max(-.3, Math.min(.3, u)); v = Math.max(-.7, Math.min(.7, v)); stroke([u + .55, v + .3], [u - .6, v - .24], power); }
+function swing(a, b) { if (!toy || toy.whole) return; start(); stroke(a, b); }
+function stroke(a, b) { line = null; swings.length = 0; const n = 14, bend = .1; for (let i = 0; i <= n; i++) { const t = i / n, s = t * t * (3 - 2 * t), o = Math.sin(Math.PI * t) * bend; swings.push({ t: clock + .02 + t * .22, at: [a[0] + (b[0] - a[0]) * s - (b[1] - a[1]) * o, a[1] + (b[1] - a[1]) * s + (b[0] - a[0]) * o] }); } swings.push({ t: clock + .75, drop: true }); wake(); }
 function land(s) {
-  const S = { ...set() }; wake();
-  if (s.load) return blade.load(...s.load);
-  if (s.release) return void blade.release();
-  if (s.power) { const more = 1 + S.gain * s.power; S.cut *= 1 + (more - 1) * .8; S.fling *= more; S.slide /= more; }
+  const S = set(); wake();
   if (s.drop) return blade.drop();
-  if (s.tip) { blade.hold(s.tip, s.hand, !!s.cut); if (s.cut) { const met = toy.slash?.(S, ...s.cut); if (met) blade.strike(met.from, met.to); } return; }
+  if (s.hold) { blade.hold(s.at, s.to, !!s.cut); if (s.cut) { const met = toy.slash?.(S, ...s.cut); if (met) { blade.strike(S, met.from, met.to); if (clock - cried > .3 || clock < cried) { hum.cut(); cried = clock; } } } return; }
   s.all ? toy.shatter(S, s.at, s.way, s.sort, s.ram ? S.ram : 0) : toy.shoot(S, s.at, s.way, s.sort); wake(); }
 /// Shoots along the line through a point of the picture, -1 to 1.
 function aim(u, v) { if (!toy) return false; if (choice.tool === 'ram') { ride(); return true; } const c = stage.camera(view), way = c.ray(u, v), at = toy.pick(c.eye, way); if (at) { strike(at, way); if (!demo) $('say').textContent = ''; } return !!at; }
@@ -330,7 +327,6 @@ function aim(u, v) { if (!toy) return false; if (choice.tool === 'ram') { ride()
 function ride() { if (!toy || toy.whole) return; const c = stage.camera(view), way = norm([c.z[0], 0, c.z[2]]); strike([-way[0] * .5, .8, -way[2] * .5], way, true, true); if (!demo) $('say').textContent = ''; }
 function randomHit() {
   if (toy?.whole) fresh(); if (choice.tool === 'ram') return ride();
-  if (choice.tool === 'charge') { load(); if (blade.loading) swings.push({ t: clock + look.charge + .25, release: [Math.random() * .1 - .05, Math.random() * .8 - .35] }); return; }
   if (choice.tool === 'sword') { const a = Math.random() * 1.1 - .55, s = Math.random() < .5 ? -1 : 1, y = Math.random() * .7 - .3, r = .62; return swing([-s * Math.cos(a) * r, y - Math.sin(a) * .5], [s * Math.cos(a) * r, y + Math.sin(a) * .5]); }
   for (let i = 0; i < 80 && !aim(Math.random() * 1.2 - .6, Math.random() * 1.4 - .7); i++); }
 $('fresh').onclick = () => { shots = []; fresh(); };
@@ -344,17 +340,15 @@ $('front').onclick = () => { view = FRONT(); wake(); };
 const fingers = new Map(), cv = $('view'), spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
 let moved = 0, many = false, before = null;
 cv.oncontextmenu = e => { if (armed()) e.preventDefault(); };
-let cutting = false, aimed = null;
+let cutting = false;
 cv.onpointerdown = e => {
   if (armed() ? e.button > 2 : e.button > 0) return;
-  if (choice.tool === 'charge' && !fingers.size && e.button === 0 && !e.shiftKey && toy) { demo = false; if (!playing) $('play').click(); if (toy.whole) fresh(); $('say').textContent = ''; load(); aimed = spot(e); }
-  else if (blade.loading && choice.tool === 'charge') { swings = []; aimed = null; sheathe(true); }
-  else if (choice.tool === 'sword' && !fingers.size && e.button === 0 && !e.shiftKey && toy) { demo = false; if (!playing) $('play').click(); if (toy.whole) fresh(); swings = []; start(); cutting = true; line = null; draw(...spot(e), true); }
+  if (armed()) hum.wake();
+  if (choice.tool === 'sword' && !fingers.size && e.button === 0 && !e.shiftKey && toy) { demo = false; if (!playing) $('play').click(); if (toy.whole) fresh(); swings = []; start(); cutting = true; line = null; draw(...spot(e), true); }
   else if (cutting) { cutting = false; sheathe(true); } try { cv.setPointerCapture(e.pointerId); } catch {} if (!fingers.size) { moved = 0; many = false; } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) { many = true; if (e.pointerType === 'touch') wake(); } };
 cv.onpointermove = e => {
   const old = fingers.get(e.pointerId); wake(); over = !old && e.pointerType !== 'touch' && choice.tool === 'gun' ? spot(e) : null;
   if (choice.tool === 'sword' && toy && (cutting || (!old && e.pointerType !== 'touch' && !swings.length))) { if (cutting && $('say').textContent) $('say').textContent = ''; draw(...spot(e), cutting); if (old) fingers.set(e.pointerId, [e.clientX, e.clientY]); return; }
-  if (aimed) { aimed = spot(e); if (old) fingers.set(e.pointerId, [e.clientX, e.clientY]); return; }
   if (!old) { if (over) blow(e); return; }
   const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   if (fingers.size === 2) { if (armed()) { view.yaw += (e.clientX - old[0]) * .004; view.pitch = Math.min(1.4, Math.max(-.25, view.pitch + (e.clientY - old[1]) * .004)); } const g = gap(); fingers.set(e.pointerId, [e.clientX, e.clientY]); view.far = Math.min(14, Math.max(1.2, view.far * g / Math.max(gap(), 1))); return; }
@@ -363,8 +357,8 @@ cv.onpointermove = e => {
   moved = 99; cv.classList.add('turning');
   view.yaw += dx * .008; view.pitch = Math.min(1.4, Math.max(-.25, view.pitch + dy * .008)); fingers.set(e.pointerId, [e.clientX, e.clientY]);
 };
-cv.onpointerup = e => { if (!fingers.delete(e.pointerId)) return; cv.classList.remove('turning'); if (aimed) { release(...aimed); aimed = null; return; } if (cutting) { cutting = false; if (e.pointerType === 'touch') sheathe(true); else line = null; return; } if (armed()) return; if (moved < 7 && !many) { demo = false; if (!playing) $('play').click(); aim(...spot(e)); } };
-cv.onpointercancel = e => { if (aimed) { aimed = null; sheathe(true); } if (cutting) { cutting = false; sheathe(true); } fingers.delete(e.pointerId); cv.classList.remove('turning'); };
+cv.onpointerup = e => { if (!fingers.delete(e.pointerId)) return; cv.classList.remove('turning'); if (cutting) { cutting = false; if (e.pointerType === 'touch') sheathe(true); else line = null; return; } if (armed()) return; if (moved < 7 && !many) { demo = false; if (!playing) $('play').click(); aim(...spot(e)); } };
+cv.onpointercancel = e => { if (cutting) { cutting = false; sheathe(true); } fingers.delete(e.pointerId); cv.classList.remove('turning'); };
 cv.onpointerleave = () => { if (choice.tool === 'sword' && !cutting && !swings.length && !queue.length) sheathe(false); before = wind = over = null; };
 cv.addEventListener('wheel', e => { e.preventDefault(); view.far = Math.min(14, Math.max(1.2, view.far * Math.exp(e.deltaY * .0012))); wake(); }, { passive: false });
 /// The pointer's line through the scene and how fast it moves there.
@@ -380,14 +374,14 @@ function feel() { hand = null; if (!toy.solid || !over || !(set().touch > 0)) re
 function advance(dt) {
   const S = set(); clock += dt;
   while (queue.length && queue[0].t <= clock) land(queue.shift());
-  while (swings.length && swings[0].t <= clock) { const s = swings.shift(); s.release ? release(...s.release) : s.drop ? sheathe(true) : draw(...s.at, true, s.power); }
-  blade.step(S, dt); passed += dt;
+  while (swings.length && swings[0].t <= clock) { const s = swings.shift(); s.drop ? sheathe(true) : draw(...s.at, true); }
+  blade.step(S, dt);
   toy.step(S, dt, wind && S.stir > 0 ? wind : null, hand);
   if (toy.whole && toy.whole.age > S.again) fresh();
   // So little is left that there is nothing more to hit.
-  else if (toy.solid && !toy.whole && toy.holes.length && !toy.busy && !cutting && !blade.loading && !queue.length && !swings.length && toy.left < .3 && (spent += dt) > S.again) fresh();
+  else if (toy.solid && !toy.whole && toy.holes.length && !toy.busy && !cutting && !queue.length && !swings.length && toy.left < .3 && (spent += dt) > S.again) fresh();
 }
-function show() { return stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0, armed() || choice.ground === 'dark' ? { blade, dark: choice.ground === 'dark', time: passed } : null); }
+function show() { return stage.draw(set(), view, toy, GROUND[choice.ground], choice.ground === 'white' ? 1 : 0, armed() || choice.ground === 'dark' ? { blade, dark: choice.ground === 'dark', armed: armed() } : null); }
 function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.min(.1, (now - was) / 1000); was = now;
@@ -396,6 +390,7 @@ function frame(now) {
   const live = toy.busy || swings.length || blade.busy || choice.ground === 'dark' || queue.length || toy.whole || toy.holes.some(h => h.age < 2) || (toy.solid && (over || toy.moving || set().breathe > 0));
   if (!(playing && live) && now > awake) return;
   if (playing) feel();
+  hum.set(armed() && blade.out > 0 && playing, blade.speed);
   if (playing) { const all = real * choice.speed, n = Math.ceil(all * 40 - .01); for (let i = 0; i < n; i++) advance(all / n); }
   show();
 }
@@ -409,8 +404,8 @@ async function begin() {
   } catch {}
   if (location.hash === '#points') { look.full = 1; tab = 'body'; } else if (location.hash === '#shell') look.full = 0;
   let tool = 'gun'; try { tool = JSON.parse(localStorage.getItem(KEY))?.tool; } catch {}
-  const by = location.hash === '#sword' ? 'sword' : location.hash === '#charge' ? 'charge' : location.hash ? '' : tool;
-  if (by === 'sword' || by === 'charge') { take(by, true); tab = 'body'; } else if (tool === 'ram' && !location.hash) take('ram', true);
+  const by = ['#sword', '#charge'].includes(location.hash) || (!location.hash && ['sword', 'charge'].includes(tool)) ? 'sword' : '';
+  if (by) { take(by, true); tab = 'body'; } else if (tool === 'ram' && !location.hash) take('ram', true);
   buttons(); panel(); lookList(); view = FRONT();
   try { stage = ToyStage(cv); } catch (e) { $('say').textContent = e.message; return; }
   new ResizeObserver(wake).observe(cv);
@@ -420,6 +415,6 @@ async function begin() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (demo && toy && !toy.holes.length && !toy.whole) { if (choice.tool === 'gun') aim(-.02, .22) || randomHit(); else if (choice.tool === 'sword') swing([-.5, .42], [.5, -.02]); else randomHit(); } }, 900);
 }
 begin();
-window.lab = { aim, advance, still: () => { playing = false; demo = false; }, draw: show, take, swing, load, release, choose, blade, get view() { return view; }, get toy() { return toy; }, get look() { return look; }, set over(v) { over = v; feel(); } };
+window.lab = { aim, advance, still: () => { playing = false; demo = false; }, draw: show, take, swing, choose, blade, get view() { return view; }, get toy() { return toy; }, get look() { return look; }, set over(v) { over = v; feel(); } };
 }
 </script></body></html>
