@@ -73,9 +73,9 @@
     idle += dt; const d = dt * speed; st.time += d; if (now.nozzle && !session) hold(hands[0]); const slow = hands.map(h => ({ ...h, v: h.v, real: !!session }));
     const t0 = performance.now(); if (d > 0) now.step(d, slow, auto && idle > (now.air ? 4 : 2.5));
     // A slower machine, or a headset, gets fewer bodies rather than fewer pictures.
-    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && load > 2 && now.ease > .8)) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
+    if (d > 0 && !halted) { load += (performance.now() - t0 - load) * .04; if (++since > 70 && (load > (session ? 6.5 : 11) || (pace > .0205 && (now.pixels ? now.ease > .5 : load > 2 && now.ease > .8))) && now.ease > .36) { now.ease = max(.35, now.ease * .85); since = 0; } } for (const h of hands) { h.q = [...h.p]; h.hit = false; }
   }
-  function size() { const r = min(devicePixelRatio || 1, 2), w = max(2, Math.round(cv.clientWidth * r)), h = max(2, Math.round(cv.clientHeight * r)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+  function size() { const r = min(devicePixelRatio || 1, 2, now?.pixels ? Math.sqrt(now.pixels / max(1, cv.clientWidth * cv.clientHeight)) : 9), w = max(2, Math.round(cv.clientWidth * r)), h = max(2, Math.round(cv.clientHeight * r)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
   function draw() { size(); st.frame(now, [camera()], null); }
   function tick(ms) { if (session || halted) return; requestAnimationFrame(tick); if (st.gl.isContextLost()) return; const dt = min(.034, max(.001, (ms - last) / 1000)); last = ms; pace += (dt - pace) * .04; step(dt); draw(); }
 
