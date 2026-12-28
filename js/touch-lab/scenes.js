@@ -387,7 +387,7 @@ void main(){ vec3 V=normalize(eye-ws),n=normalize(cross(dFdx(ws),dFdy(ws))); if(
     draw(st, v) { const S = this.set; st.use(v.shadow ? this.dark : this.look, v, { mid: this.mid, lobe: { v4: this.lobe }, t: this.t, spike: S.spike, count: S.count, shine: S.shine }); st.draw(this.mesh); }
   }
 
-  root.TouchParts = { Field, Cloth, Beads, Fur, Spikes, SPINE, side, settle, step01, POINTS, NODES, STRIPS, BEADS };
+  root.TouchParts = { Scene, Field, Cloth, Beads, Fur, Spikes, SPINE, side, settle, step01, POINTS, NODES, STRIPS, BEADS };
   root.TouchScenes = [
     { key: 'flame', name: 'Flamethrower', by: 'Hajime Kutsuwada', make: s => new Flame(s), hint: 'Press and hold to fire. Move to aim.', tint: [1, .62, .03] },
     { key: 'blast', name: 'Explosion', by: 'Hajime Kutsuwada', make: s => new Blast(s), hint: 'Press anywhere to set it off. Hold to keep it burning. Sweep through the smoke to push it.', tint: [1, .35, .02] },
