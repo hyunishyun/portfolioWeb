@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building Second Brain: floating through 9,268 saved pictures, Hyun Ha</title>
+<meta name="description" content="How I turned my saved Instagram posts into a 3D map I can float through, sorted by subject and colour, including the version I dropped.">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/site.css">
+<script type="module" src="../js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#map">Skip to the first part</a>
+<header class="top">
+  <div class="row">
+    <a class="me" href="../">Hyun Ha</a>
+    <nav aria-label="Main"><a href="../">Home</a><a href="../#work">Work</a><a href="../#devlogs">Devlogs</a><a href="../#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+  </div>
+  <nav class="strip" aria-label="Devlogs"><a href="laser-duckie.html">Laser Duckie</a><a href="asl-love.html">ASL Love</a><a href="breakable.html">Breakable</a><a href="liftlens.html">LiftLens</a><a href="xr-music.html">XR Music</a><a href="second-brain.html" aria-current="page">Second Brain</a></nav>
+</header>
+<main class="log">
+<nav aria-label="Parts"><a href="../#devlogs">All devlogs</a><ol><li><a href="#map"><span>1</span>The map</a></li><li><a href="#links"><span>2</span>Links</a></li><li><a href="#hue"><span>3</span>Crowded colours</a></li><li><a href="#skin"><span>4</span>Black tattoos</a></li><li><a href="#flat"><span>5</span>The flat version</a></li><li><a href="#status"><span>6</span>Status and log</a></li></ol></nav>
+<article>
+<h1>Building Second Brain: floating through 9,268 saved pictures</h1>
+<p class="when">Written December 2026</p>
+<p>I have 9,268 saved posts from Instagram in my notes. I built a map of them inside Obsidian, my notes app, where I can float around and find the next picture through its colour or its subject.</p>
+<p>The saved pictures belong to other people, so none of them are shown here. The films of the app show the real code running, but each picture is replaced by a card of its own main colours. I rendered them again for this page. The colour wheel and the before and after maps are drawings made from the real data.</p>
+<div class="scroll"><table><tbody><tr><td>Library</td><td>9,268 saved posts: 5,891 videos, 2,486 carousels, 891 images</td></tr><tr><td>Runs in</td><td>Obsidian, as a plugin I use on my own Mac</td></tr><tr><td>Languages</td><td>JavaScript with WebGL, Python</td></tr><tr><td>My part</td><td>Direction, what to keep or drop, trying each version</td></tr><tr><td>With</td><td>Claude Code as coding assistant</td></tr><tr><td>State</td><td>In use by me. Nobody else has tested it</td></tr></tbody></table></div>
+<div class="start"><h2>Short on time? Start here</h2><ul class="links"><li><a href="#hue">Two thirds of my pictures in one quarter of the wheel</a></li><li><a href="#skin">Why black tattoos were orange</a></li><li><a href="#flat">The version that passed its tests and felt wrong</a></li></ul></div>
+<section id="map">
+<p class="meta">The map</p>
+<h2>One library, two shapes</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/second-brain/map.jpg" src="../media/second-brain/map.mp4" width="1280" height="720" aria-label="A cloud of small colour cards in labelled groups flies together into a ball sorted by colour, then the view moves in"></video><figcaption>Grouped by subject, then by colour. The real app, with every picture replaced by its colours. Labels are translated</figcaption></figure>
+<p>By subject, pictures with similar tags form islands. By colour, the same pictures become a ball: the direction is the hue, bright pictures are at the top and vivid ones are on the outside.</p>
+<p>The collection buttons hide everything else, so I can float inside one or two collections only.</p>
+</section>
+<section id="links">
+<p class="meta">Links</p>
+<h2>Every link says why it is there</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/second-brain/links.jpg" src="../media/second-brain/links.mp4" width="1280" height="720" aria-label="One large colour card with seven cards on the left joined by coloured lines and seven on the right joined by white lines. One on the right is chosen and becomes the new centre"></video><figcaption>Colour links on the left, subject links on the right. The real app, with every picture replaced by its colours. Labels are translated</figcaption></figure>
+<p>Floating around and looking comes first here, so I want every picture to lead to another one. A chosen picture has up to seven links on each side: the shared colour is on the left, the shared subject on the right. Choosing one makes it the new centre. About a third of the pictures have almost no colour, so they only get subject links.</p>
+<p>In the film, one blue picture leads to film ideas, tattoos and skydiving. Left alone, the view drifts to the next picture by itself.</p>
+</section>
+<section id="hue">
+<p class="meta">Crowded colours</p>
+<h2>Two thirds of my pictures in one quarter of the wheel</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/second-brain/hue.jpg" src="../media/second-brain/hue.mp4" width="1280" height="720" aria-label="A colour wheel made of dots. One orange quarter is marked and full. The dots then spread around the wheel and go back"></video><figcaption>Each dot is one saved post. First at its true hue, then at the position the map uses. Drawn from the real data</figcaption></figure>
+<p>Placed by true hue, 68% of the posts fell in one quarter of the wheel, from pink to yellow. The other three quarters shared the remaining 32%.</p>
+<p>Spacing every picture evenly fills the wheel, but colours leave their real place. So the map goes halfway: half true hue, half even spacing.</p>
+</section>
+<section id="skin">
+<p class="meta">Black tattoos</p>
+<h2>Why black tattoos were orange</h2>
+<figure><div class="two"><img src="../media/second-brain/arm-before.webp" width="900" height="720" loading="lazy" alt="Drawing of an arm with a black pattern, with an orange colour square beside it"><img src="../media/second-brain/arm-after.webp" width="900" height="720" loading="lazy" alt="The same drawing with the skin cut out, with a dark grey colour square beside it"></div><figcaption>My own drawing, measured by the real code. The square is the colour it found: before, and with the skin left out</figcaption></figure>
+<p>A photo of a black tattoo is mostly skin, and the code measured the skin. 82% of the 292 posts tagged as blackwork came out skin orange.</p>
+<p>Counting skin less was not enough: 42 to 53% reached the grey area. Leaving the skin colours out brought it to 73%, on the pictures I tuned it with.</p>
+<figure><div class="two"><img src="../media/second-brain/skin-before.webp" width="900" height="720" loading="lazy" alt="Map of small colour squares. Most squares with a white outline are on the orange side"><img src="../media/second-brain/skin-after.webp" width="900" height="720" loading="lazy" alt="The same map. Many squares with a white outline have moved to the grey middle"></div><figcaption>Before and after, for 1,000 posts. White outlines are posts tagged as black tattoos. Drawn from the real data</figcaption></figure>
+<p>Then I measured it on more posts:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Measured on</th><th scope="col">Black tattoos in the grey area</th></tr></thead><tbody><tr><td>About 120 black tattoos used for tuning</td><td>73%</td></tr><tr><td>300 new black tattoo posts</td><td>70%</td></tr><tr><td>68 black tattoos among the 1,000 posts in the map</td><td>63%</td></tr></tbody></table></div>
+<p>The rule also has a cost. By my estimate from about 1,300 other posts, 39% of the library would count as grey, and I wanted 20 to 35%. It only runs in the flat version below, not yet in the 3D map.</p>
+</section>
+<section id="flat">
+<p class="meta">The flat version</p>
+<h2>149 tests passed and it still felt wrong</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/second-brain/flat.jpg" src="../media/second-brain/flat.mp4" width="1280" height="720" aria-label="A flat map of colour cards on a dark background. The view zooms in until only a few large cards are visible, then drifts"></video><figcaption>The flat version with 1,000 posts. The real app, with every picture replaced by its colours</figcaption></figure>
+<p>I also built the map as a separate web app: flat, sorted by colour, with smooth zoom, a small overview map and a mode that drifts by itself. All 149 tests passed.</p>
+<p>When I tried it, it was not the feeling I wanted. Moving through colours in the 3D map was closer. So I stopped the flat version and went back.</p>
+<p>The tests checked that it worked. None of them could tell me that. The next idea starts as one small movement test, before anything else is built.</p>
+</section>
+<section id="status">
+<p class="meta">Status and log</p>
+<h2>Where it stands</h2>
+<ul><li><strong>In use:</strong> the 3D map in Obsidian, with colour and subject links, search and collections.</li><li><strong>Stopped:</strong> the flat web version.</li><li><strong>Not measured:</strong> how smooth the flat version was on a real screen.</li></ul>
+<h3>What's next</h3>
+<ol><li>Flying inside the colours instead of looking at them from outside. A first test exists, and I still have to decide if it feels right.</li><li>The skin rule in the 3D map.</li></ol>
+<h3>Log</h3>
+<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">What changed</th></tr></thead><tbody><tr><td>Dec 21</td><td>3D view with colour and subject links, drifting, collections</td></tr><tr><td>Dec 25</td><td>Flat version with 1,000 posts. Colour measurement that leaves skin out. Flat version stopped the same evening</td></tr><tr><td>Dec 26</td><td>Back to the 3D map: first test of flying inside the colours</td></tr></tbody></table></div>
+<h3>Credits and resources</h3>
+<ul><li>The saved posts belong to the people who made them. They are used privately and not shown here.</li><li>Obsidian for the notes and the 3D map. PixiJS, React, OpenCLIP and UMAP for the flat version.</li><li>Built with Claude Code as my coding assistant.</li></ul>
+</section>
+<p class="contact">Questions about this one? <a href="mailto:jameha20@student.scad.edu">Email me</a> or find me on <a href="https://www.linkedin.com/in/hyun-ha-3b8619235">LinkedIn</a>.</p>
+<nav class="next" aria-label="Keep reading"><a href="../#devlogs">All devlogs</a><a href="asl-love.html"><span>Next devlog</span>ASL Love</a></nav>
+</article>
+</main>
+</body>
+</html>
