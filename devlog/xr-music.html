@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building a music app I can see through, Hyun Ha</title>
+<meta name="description" content="How Hyun Ha tested and fixed a floating music app on XREAL AURA glasses: menu shape, see-through cards and motion.">
+<meta name="theme-color" content="#161817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23f3b43f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="../css/site.css">
+<script type="module" src="../js/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#window">Skip to the first part</a>
+<header class="top">
+  <div class="row">
+    <a class="me" href="../">Hyun Ha</a>
+    <nav aria-label="Main"><a href="../">Home</a><a href="../#work">Work</a><a href="../#devlogs">Devlogs</a><a href="../#about">About</a><a href="mailto:jameha20@student.scad.edu">Email</a></nav>
+  </div>
+  <nav class="strip" aria-label="Devlogs"><a href="laser-duckie.html">Laser Duckie</a><a href="asl-love.html">ASL Love</a><a href="breakable.html">Breakable</a><a href="liftlens.html">LiftLens</a><a href="xr-music.html" aria-current="page">XR Music</a></nav>
+</header>
+<main class="log">
+<nav aria-label="Parts"><a href="../#devlogs">All devlogs</a><ol><li><a href="#window"><span>1</span>Window</a></li><li><a href="#menu"><span>2</span>Menu</a></li><li><a href="#card"><span>3</span>Card</a></li><li><a href="#motion"><span>4</span>Motion</a></li><li><a href="#log"><span>5</span>Log</a></li></ol></nav>
+<article>
+<h1>Building a music app I can see through</h1>
+<p class="when">December 2026</p>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/xr-music/hero.jpg" src="../media/xr-music/hero.mp4" width="1280" height="720" aria-label="A music window with moving lyrics floats in a room, then a song card opens over it"></video><figcaption>XR Music in my living room. The lyrics follow the song. Recorded on XREAL AURA</figcaption></figure>
+<p>XR Music is a design study. I rebuilt the layout of the Music app on Apple Vision Pro for XREAL AURA, where the room shows through the window. These are the problems I found on the glasses.</p>
+<div class="scroll"><table><tbody><tr><td>Device</td><td>XREAL AURA, Android XR</td></tr><tr><td>Built with</td><td>Kotlin and Jetpack Compose for XR</td></tr><tr><td>Reference</td><td>The Music app by Apple, shown in <a href="https://developer.apple.com/videos/play/wwdc2023/10076/?time=298">Design for spatial user interfaces</a>. This is not an Apple app</td></tr><tr><td>Music</td><td>12 test sounds, with covers drawn in code and placeholder lyrics written for the app</td></tr><tr><td>Tested by</td><td>Me, in my own recordings on the glasses</td></tr><tr><td>My part</td><td>Direction, decisions and testing on the glasses</td></tr><tr><td>With</td><td>Claude Code, as the coding assistant</td></tr></tbody></table></div>
+<section id="window">
+<p class="meta">Window</p>
+<h2>Dark glass almost disappears</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/xr-music/glass.jpg" src="../media/xr-music/glass.mp4" width="1280" height="720" aria-label="The Home window changes from thin dark glass to a lighter, more solid grey"></video><figcaption>The same window. The glass gets lighter and more solid about three seconds in. Recorded on XREAL AURA</figcaption></figure>
+<p>The display adds light to the room, so it cannot draw black. The glass I copied from the reference is dark and thin, and the wall comes through it.</p>
+<p>So the app has a second set of colours for the glasses. The window fill goes from 55% to 85%, in a lighter grey. Small grey text was still faint, so I raised it from 75% to 90% white. It was readable in the next recording.</p>
+<h3 id="buttons">Play and Shuffle were cut off</h3>
+<figure><div class="two"><img src="../media/xr-music/buttons-before.webp" width="900" height="720" loading="lazy" alt="Album page where the bottom half of the Play and Shuffle buttons is missing"><img src="../media/xr-music/buttons-after.webp" width="900" height="720" loading="lazy" alt="Album page with whole Play and Shuffle buttons under the cover"></div><figcaption>First and second run on XREAL AURA. The second picture is the larger floating window</figcaption></figure>
+<p>The album cover was always 300 dp, a screen unit. In a short window that pushed the buttons out. Now the cover shrinks, down to 120 dp, so the buttons keep their place. I have not recorded the short window again.</p>
+</section>
+<section id="menu">
+<p class="meta">Menu</p>
+<h2>The menu turned into an oval</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/xr-music/menu.jpg" src="../media/xr-music/menu.mp4" width="1280" height="640" aria-label="Left, the side menu opens into an oval. Right, it opens into a rounded panel"></video><figcaption>Before and after, in two recordings on XREAL AURA</figcaption></figure>
+<p>The side menu gets wider when I point at it. Its corners were set to 50 percent, so they grew with it.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Menu</th><th scope="col">Width</th><th scope="col">Corner before</th><th scope="col">Corner now</th></tr></thead><tbody><tr><td>Closed</td><td>68 dp</td><td>34 dp</td><td>34 dp</td></tr><tr><td>Open</td><td>180 dp</td><td>90 dp</td><td>34 dp</td></tr></tbody></table></div>
+<p>The closed menu looks the same both ways. I saw the problem when I opened it on the glasses.</p>
+</section>
+<section id="card">
+<p class="meta">Card</p>
+<h2>Glass on top of glass is hard to read</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/xr-music/card.jpg" src="../media/xr-music/card.mp4" width="1280" height="720" aria-label="A see-through song card over album covers, then a solid and larger song card"></video><figcaption>Before, then after. Recorded in two runs on XREAL AURA</figcaption></figure>
+<p>The song card used the same glass as the buttons. Over the Home page, the album covers and their titles came through it.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Song card</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody><tr><td>Fill</td><td>70%</td><td>97%</td></tr><tr><td>Width</td><td>560 dp</td><td>780 dp</td></tr><tr><td>Cover</td><td>150 dp</td><td>220 dp</td></tr><tr><td>Page behind it</td><td>Unchanged</td><td>35% darker</td></tr></tbody></table></div>
+<p>The window can stay glass. A card that sits on top of other content has to be almost solid.</p>
+</section>
+<section id="motion">
+<p class="meta">Motion</p>
+<h2>I shaped the menu motion by hand</h2>
+<figure><video data-auto controls muted loop playsinline preload="none" poster="../media/xr-music/curve.jpg" src="../media/xr-music/curve.mp4" width="1280" height="896" aria-label="Handles are dragged on two curves, one for opening and one for closing the menu"></video><figcaption>The curve editor made for this app. Recorded again with the values I saved</figcaption></figure>
+<p>I wanted to shape this motion myself. Claude Code made an editor where I drag the curve. The new values went to the running app on the glasses, with no new build.</p>
+<p>Both motions still take 200 ms. Opening now starts fast. Closing starts slowly and stops hard.</p>
+<div class="scroll"><table><thead><tr><th scope="col">After 50 ms</th><th scope="col">First curve</th><th scope="col">My curve</th></tr></thead><tbody><tr><td>Opening</td><td>24% open</td><td>68% open</td></tr><tr><td>Closing</td><td>24% closed</td><td>9% closed</td></tr></tbody></table></div>
+<p class="cap">Calculated from the curves, not measured on the glasses</p>
+</section>
+<section id="log">
+<p class="meta">Log</p>
+<h2>Five runs on the glasses in one day</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Dec 4</th><th scope="col">What I saw</th><th scope="col">What changed</th></tr></thead><tbody><tr><td>Run 1</td><td>Play and Shuffle were cut off</td><td>The cover shrinks to fit</td></tr><tr><td>Run 2</td><td>The open menu was an oval</td><td>Fixed corners, and a new song card</td></tr><tr><td>Run 3</td><td>The song card was see-through and small</td><td>A solid, larger card and the curve editor</td></tr><tr><td>Run 4</td><td>Small grey text was faint</td><td>Brighter small text</td></tr><tr><td>Run 5</td><td>The small text was readable. A dark purple artist name was not</td><td>A lighter artist colour, not yet seen on the glasses</td></tr></tbody></table></div>
+<p>Still open: tapping a lyric to jump in the song and changing the queue order are built, but I have not confirmed them on the glasses. New, Radio, Library and Search are empty pages. The album and queue layouts are my own guess, because I found no picture of the originals.</p>
+</section>
+<p class="contact">Questions about this one? <a href="mailto:jameha20@student.scad.edu">Email me</a> or find me on <a href="https://www.linkedin.com/in/hyun-ha-3b8619235">LinkedIn</a>.</p>
+<nav class="next" aria-label="Keep reading"><a href="../#devlogs">All devlogs</a><a href="laser-duckie.html"><span>Next devlog</span>Laser Duckie</a></nav>
+</article>
+</main>
+</body>
+</html>
